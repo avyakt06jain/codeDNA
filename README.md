@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+Synchronous memory reviews fail with HTTP 503 when Hindsight is unavailable. Baseline reviews must be requested explicitly.
+
 Superseding a decision requires explicit valid `scope.paths`; invalid scopes leave the active policy unchanged.
 
 Hindsight retention failures store a safe error code. A failed supersession retain can leave the new decision saved; the API reports that state explicitly.

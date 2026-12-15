@@ -1,5 +1,7 @@
 # Review Engine
 
+The synchronous review endpoint returns HTTP 503 when a requested memory client is unavailable, without creating a review run. Explicit baseline requests remain available independently.
+
 The engine filters recalled decisions by their explicit `scope.paths` globs and validates each citation against the finding's file. Missing or malformed path scopes fail closed. Operation applicability remains a model judgment.
 
 **Status:** Verified for the synthetic PR #87 G2 slice on 2026-10-27.

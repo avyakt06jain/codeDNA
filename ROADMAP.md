@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Synchronous memory reviews now reject an unavailable client without creating a baseline run.
+
 Supersession validates path scopes before changing active policy state.
 
 Retention failures now redact provider messages and report when supersession was already saved.

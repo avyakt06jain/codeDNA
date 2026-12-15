@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Synchronous memory reviews return HTTP 503 if the memory client is unavailable. They never persist a baseline in place of the requested memory run.
+
 > Supersession requires a nonempty list of relative decision path globs before changing policy state. Invalid scopes are rejected with `invalid_decision_scope`.
 
 > Retention failures persist a safe application code. Supersession returns HTTP 503 with a saved-decision notice if Hindsight retention fails after the policy transaction commits.

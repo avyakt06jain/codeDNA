@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-16: Synchronous memory reviews fail closed when the memory client is unavailable. Verification recorded in the session log.
+
 - 2026-12-15: Supersession rejects invalid path scopes before changing active policy. Verification recorded in the session log.
 
 - 2026-12-15: Retention failures persist safe codes; supersession reports a saved decision when retention fails. Verification recorded in the session log.
@@ -1540,4 +1542,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Reject missing, malformed and unsafe path globs before changing the active decision.
 - Tests verify invalid scope leaves the predecessor active and creates no replacement or memory document.
 - Checks: backend pytest 70 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-16 — Synchronous memory review boundary
+- Reject unavailable memory clients with HTTP 503 before creating a review run.
+- Checks: backend pytest 72 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.

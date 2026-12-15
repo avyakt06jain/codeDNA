@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
+from sqlalchemy import select
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.diff_parser import DiffValidationError, parse_unified_diff
-from codedna_memory.models import Decision, PullRequest
+from codedna_memory.models import Decision, PullRequest, ReviewRun
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput, ReviewRequest
 from codedna_memory.review_service import ReviewService, decision_applies_to_path, serialize_review, validate_candidate
 
@@ -132,3 +135,25 @@ def test_http_contract_lists_fixture_and_runs_baseline(tmp_path: Path):
     )
     result = endpoint["/api/reviews/{run_id}"](created.run_id)
     assert result["findings"][0]["file_path"] == "src/orders/update.ts"
+
+
+@pytest.mark.parametrize("missing_factory", [False, True])
+def test_memory_review_cannot_fall_back_to_baseline(tmp_path: Path, missing_factory):
+    def unavailable():
+        raise ValueError("hindsight_unavailable")
+
+    url = f"sqlite:///{tmp_path / 'missing-client.sqlite3'}"
+    app = create_app(
+        database_url=url, model_factory=FakeModel,
+        memory_client_factory=unavailable if missing_factory else lambda: nullcontext(None),
+    )
+    route = next(
+        item.endpoint for item in app.routes
+        if getattr(item, "path", None) == "/api/prs/{pr_id}/reviews"
+    )
+    with pytest.raises(HTTPException) as error:
+        route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=True))
+    assert error.value.status_code == 503
+    assert error.value.detail == "hindsight_unavailable"
+    with session_factory(create_database_engine(url))() as session:
+        assert session.scalars(select(ReviewRun)).all() == []

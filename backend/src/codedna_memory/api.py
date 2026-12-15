@@ -412,11 +412,15 @@ def create_app(
                 if request.memory_enabled:
                     factory = memory_client_factory or shared_memory_client
                     with factory() as client:
+                        if client is None:
+                            raise HTTPException(503, "hindsight_unavailable")
                         run = ReviewService(session, model).run(pr_id=pr_id, memory_client=client)
                 else:
                     run = ReviewService(session, model).run(pr_id=pr_id, memory_client=None)
                 return ReviewCreated(run_id=run.id, status=run.status, mode=run.mode)
         except ValueError as exc:
+            if str(exc) == "hindsight_unavailable":
+                raise HTTPException(503, "hindsight_unavailable") from None
             raise HTTPException(422, str(exc)) from exc
         finally:
             close = getattr(model, "close", None)
