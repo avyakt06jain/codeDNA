@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Background job errors expose only allowlisted application codes. Other exceptions become `review_service_unavailable`, including provider `ValueError` messages.
+
 > Memory-enabled jobs and comparisons fail with `hindsight_unavailable` if the memory factory is absent or yields no client. They cannot silently run a baseline in place of a memory review.
 
 > Memory Lab identity guardrails require nonblank matching candidate, provider, and model identifiers in both persisted runs.

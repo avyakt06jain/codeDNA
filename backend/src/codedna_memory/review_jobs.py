@@ -14,6 +14,16 @@ from .review_model import ReviewModel
 from .review_service import ReviewService
 
 
+PUBLIC_REVIEW_ERRORS = frozenset({
+    "hindsight_unavailable",
+    "pull_request_not_found",
+    "repository_not_found",
+    "demo_provenance_not_seeded",
+    "demo_provenance_repository_mismatch",
+    "source_pr_not_found",
+})
+
+
 @dataclass(frozen=True)
 class ReviewJobClaim:
     job: ReviewJob
@@ -235,9 +245,8 @@ def execute_review_job(
             if job is not None:
                 job.status = "failed"
                 job.stage = "failed"
-                job.error_code = (
-                    str(exc) if isinstance(exc, ValueError) else "review_service_unavailable"
-                )[:120]
+                code = str(exc) if isinstance(exc, ValueError) else ""
+                job.error_code = code if code in PUBLIC_REVIEW_ERRORS else "review_service_unavailable"
                 job.updated_at = utc_now()
                 session.commit()
     finally:

@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Job failures persist only allowlisted application error codes. Other exceptions become `review_service_unavailable` so provider messages and input values cannot appear in job status.
+
 Memory-enabled reviews and comparisons fail with `hindsight_unavailable` when no memory client is supplied. No review run is persisted in that case. Explicit baseline jobs remain available without a memory client.
 
 **Status:** Verified, updated 2026-11-12.

@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Background jobs now redact unexpected exception messages, including `ValueError`, before persisting failure status. Verification recorded in the session log below.
+
 - 2026-12-15: Background memory reviews and comparisons fail explicitly when the memory client is missing, before persisting a review. Backend pytest **47 passed**, frontend Vitest **325 passed**, frontend build **PASS**. No provider requests were made.
 
 - 2026-12-15: Memory Lab rejects matching missing or blank candidate, provider, and model identities in its guardrails. Backend pytest **43 passed**, frontend Vitest **325 passed**, frontend build **PASS**. No provider requests were made.
@@ -1495,3 +1497,8 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Require nonblank matching PR, provider and model identifiers before identity checks pass.
 - Checks: backend pytest 43 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the roadmap's evaluation and reliability work.
+
+### 2026-12-15 — Redact background job errors
+- Restrict persisted job error codes to known application errors. Unexpected exceptions, including ValueError, use review_service_unavailable.
+- Checks: backend pytest 49 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.

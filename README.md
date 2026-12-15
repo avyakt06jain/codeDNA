@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+Background job errors expose bounded application codes and redact unexpected provider exception messages.
+
 Memory-enabled background jobs fail explicitly when their memory client is unavailable. Baseline jobs can run independently.
 
 - Fixtures are synthetic and the labeled evaluation set is small.

@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Background job failures now expose only allowlisted application codes. Unexpected exceptions are reported as service unavailable.
+
 Background jobs now reject missing memory clients before running a memory review or comparison. Durable workers remain deferred pending runtime requirements.
 
 Memory Lab identity guardrails reject missing or blank matching identifiers. Further comparison integrity work should preserve the six-check contract.

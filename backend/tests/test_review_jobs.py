@@ -124,7 +124,12 @@ def test_background_job_persists_progress_and_result(tmp_path: Path):
         assert stored.error_code is None
 
 
-def test_background_job_records_sanitized_failure(tmp_path: Path):
+@pytest.mark.parametrize("error", [
+    RuntimeError("credential should not be persisted"),
+    ValueError("credential should not be persisted"),
+    ValueError("x" * 200),
+])
+def test_background_job_records_sanitized_failure(tmp_path: Path, error):
     engine = create_database_engine(f"sqlite:///{tmp_path / 'failed-jobs.sqlite3'}")
     initialize_schema(engine)
     sessions = session_factory(engine)
@@ -133,7 +138,7 @@ def test_background_job_records_sanitized_failure(tmp_path: Path):
         job = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False)
 
     def broken_model():
-        raise RuntimeError("credential should not be persisted")
+        raise error
 
     execute_review_job(sessions, job_id=job.id, model_factory=broken_model, memory_client_factory=None)
 
