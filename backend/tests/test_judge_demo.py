@@ -447,7 +447,7 @@ def test_queue_endpoints_reuse_active_jobs_and_schedule_once(tmp_path):
     repeated_review_tasks = BackgroundTasks()
     repeated_review = route["/api/prs/{pr_id}/review-jobs"](
         CANDIDATE_PR_ID,
-        ReviewRequest(memory_enabled=False),
+        ReviewRequest(memory_enabled=True),
         repeated_review_tasks,
     )
     assert first_review["job_id"] == repeated_review["job_id"]

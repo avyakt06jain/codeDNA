@@ -3,13 +3,16 @@ from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import select
 
+from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.models import ReviewJob, ReviewRun
 from codedna_memory.review_jobs import claim_review_job, create_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput
+from codedna_memory.review_schemas import ReviewRequest
 
 
 class JobModel:
@@ -102,6 +105,29 @@ def test_concurrent_claims_reuse_one_active_job(tmp_path: Path):
             )
         ).all()
         assert len(jobs) == 1
+
+
+@pytest.mark.parametrize("existing_mode", [True, False])
+def test_review_creation_rejects_opposite_active_mode(tmp_path: Path, existing_mode: bool):
+    database_url = f"sqlite:///{tmp_path / 'mode-conflict.sqlite3'}"
+    app = create_app(database_url=database_url)
+    sessions = session_factory(create_database_engine(database_url))
+    with sessions() as session:
+        existing = claim_review_job(
+            session, pr_id=CANDIDATE_PR_ID, memory_enabled=existing_mode
+        )
+        existing_id = existing.job.id
+    endpoint = next(
+        route.endpoint for route in app.routes
+        if getattr(route, "path", None) == "/api/prs/{pr_id}/review-jobs"
+    )
+    tasks = BackgroundTasks()
+    with pytest.raises(HTTPException) as error:
+        endpoint(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=not existing_mode), tasks)
+    assert error.value.status_code == 409
+    assert not tasks.tasks
+    with sessions() as session:
+        assert [job.id for job in session.scalars(select(ReviewJob))] == [existing_id]
 
 
 def test_background_job_persists_progress_and_result(tmp_path: Path):

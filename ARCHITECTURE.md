@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Active review claims require matching memory mode. An opposite-mode request receives HTTP 409 without scheduling work.
+
 > Background job errors expose only allowlisted application codes. Other exceptions become `review_service_unavailable`, including provider `ValueError` messages.
 
 > Memory-enabled jobs and comparisons fail with `hindsight_unavailable` if the memory factory is absent or yields no client. They cannot silently run a baseline in place of a memory review.

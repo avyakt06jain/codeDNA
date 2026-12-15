@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Review claims now reject an active opposite-mode review with HTTP 409.
+
 Background job failures now expose only allowlisted application codes. Unexpected exceptions are reported as service unavailable.
 
 Background jobs now reject missing memory clients before running a memory review or comparison. Durable workers remain deferred pending runtime requirements.

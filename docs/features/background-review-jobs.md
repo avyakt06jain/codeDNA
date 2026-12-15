@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+An active review is reused only for the same memory mode. A request for the opposite mode receives HTTP 409 and schedules no task; wait for the active review to finish before requesting the other mode.
+
 Job failures persist only allowlisted application error codes. Other exceptions become `review_service_unavailable` so provider messages and input values cannot appear in job status.
 
 Memory-enabled reviews and comparisons fail with `hindsight_unavailable` when no memory client is supplied. No review run is persisted in that case. Explicit baseline jobs remain available without a memory client.
@@ -8,7 +10,7 @@ Memory-enabled reviews and comparisons fail with `hindsight_unavailable` when no
 
 ## Contract
 
-`POST /api/prs/{pr_id}/review-jobs` and `POST /api/prs/{pr_id}/comparison` validate the stored PR and atomically claim work. SQLite uses `BEGIN IMMEDIATE` before the active-job check; other SQL dialects lock the stored PR row. If a queued/running job already exists for that PR and kind, the response returns its ID and `reused: true` without scheduling another task. Otherwise the API persists one queued job, returns `reused: false`, and schedules execution after the response. Clients poll `GET /api/review-jobs/{job_id}`.
+`POST /api/prs/{pr_id}/review-jobs` and `POST /api/prs/{pr_id}/comparison` validate the stored PR and atomically claim work. SQLite uses `BEGIN IMMEDIATE` before the active-job check; other SQL dialects lock the stored PR row. If a compatible queued/running job already exists for that PR and kind, the response returns its ID and `reused: true` without scheduling another task. Otherwise the API persists one queued job, returns `reused: false`, and schedules execution after the response. Clients poll `GET /api/review-jobs/{job_id}`.
 
 The frontend keeps `reused` as part of its typed creation result. When true, Review Workspace or Memory Lab immediately renders and politely announces that it reattached to existing work and did not start another provider call/branch. Normal stage polling then continues against the returned job ID.
 

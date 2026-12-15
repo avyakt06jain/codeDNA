@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Review claims reject active opposite-mode work with HTTP 409 and schedule no replacement. Verification recorded in the session log.
+
 - 2026-12-15: Background jobs now redact unexpected exception messages, including `ValueError`, before persisting failure status. Verification recorded in the session log below.
 
 - 2026-12-15: Background memory reviews and comparisons fail explicitly when the memory client is missing, before persisting a review. Backend pytest **47 passed**, frontend Vitest **325 passed**, frontend build **PASS**. No provider requests were made.
@@ -1501,4 +1503,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-15 — Redact background job errors
 - Restrict persisted job error codes to known application errors. Unexpected exceptions, including ValueError, use review_service_unavailable.
 - Checks: backend pytest 49 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-15 — Review mode conflicts
+- Reject opposite-mode active review claims with HTTP 409; compatible claims still reuse the existing job.
+- Checks: backend pytest 51 passed; frontend Vitest 325 passed; frontend build passed. No provider requests.
 - Next: continue the reliability and evaluation roadmap.

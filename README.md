@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+An active review in the opposite memory mode produces a conflict. Wait for it to finish before requesting the other mode.
+
 Background job errors expose bounded application codes and redact unexpected provider exception messages.
 
 Memory-enabled background jobs fail explicitly when their memory client is unavailable. Baseline jobs can run independently.

@@ -24,6 +24,10 @@ PUBLIC_REVIEW_ERRORS = frozenset({
 })
 
 
+class ReviewModeConflict(ValueError):
+    """An active review uses a different memory mode."""
+
+
 @dataclass(frozen=True)
 class ReviewJobClaim:
     job: ReviewJob
@@ -134,6 +138,9 @@ def claim_review_job(
         .order_by(ReviewJob.updated_at.desc(), ReviewJob.created_at.desc(), ReviewJob.id.desc())
     )
     if active is not None:
+        if kind == "review" and active.memory_enabled != memory_enabled:
+            session.rollback()
+            raise ReviewModeConflict("A review with a different memory mode is already running.")
         session.commit()
         return ReviewJobClaim(job=active, created=False)
 
