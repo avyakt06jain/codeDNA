@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+Hindsight retention failures store a safe error code. A failed supersession retain can leave the new decision saved; the API reports that state explicitly.
+
 Team findings require a validated decision whose path scope matches the finding's file. Operation-level applicability is assessed by the review model.
 
 The catalog also includes a synthetic Billing Service invoice-access case. Its live provider comparison has not been verified.

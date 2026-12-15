@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+If retention fails after supersession commits, the API returns HTTP 503 stating that the decision was saved. The memory document is marked failed with `hindsight_retain_failed`; provider exception text is not stored. Outstanding failed documents can be retried by the runtime on startup.
+
 **Status:** Verified on 2026-10-27.
 
 ## Contract

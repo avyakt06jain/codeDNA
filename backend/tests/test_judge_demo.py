@@ -25,6 +25,7 @@ from codedna_memory.constants import (
     DOCUMENT_ID,
     SHIPPING_DECISION_RULE,
     SOURCE_PR_ID,
+    SUPERSESSION_SOURCE_PR_ID,
     SUPERSEDING_DECISION_ID,
     SUPERSEDING_DOCUMENT_ID,
 )
@@ -40,11 +41,39 @@ from codedna_memory.models import Decision, MemoryDocument, PullRequest
 from codedna_memory.policy_service import prepare_evolved_demo
 from codedna_memory.review_model import SYSTEM_INSTRUCTION
 from codedna_memory.review_jobs import create_review_job, execute_review_job
-from codedna_memory.review_schemas import CandidateFinding, FeedbackRequest, ReviewModelOutput, ReviewRequest
+from codedna_memory.review_schemas import CandidateFinding, FeedbackRequest, ReviewModelOutput, ReviewRequest, SupersedeRequest
 
 
 def endpoints(app):
     return {route.path: route.endpoint for route in app.routes if hasattr(route, "path")}
+
+
+def test_supersession_reports_saved_decision_when_retention_fails(tmp_path):
+    class FailingClient:
+        def retain(self, **kwargs):
+            raise ValueError("private provider credential")
+
+    @contextmanager
+    def failing_memory():
+        yield FailingClient()
+
+    url = f"sqlite:///{tmp_path / 'retain-failure.sqlite3'}"
+    app = create_app(database_url=url, memory_client_factory=failing_memory)
+    route = endpoints(app)["/api/decisions/{decision_id}/supersede"]
+    with pytest.raises(HTTPException) as error:
+        route(DECISION_ID, SupersedeRequest(
+            source_pr_id=SUPERSESSION_SOURCE_PR_ID,
+            title="Shipment workflow", rule_text="Use OrderWorkflow.shipOrder() for shipping.",
+            rationale="The workflow emits required shipment and audit events.",
+            scope={"paths": ["src/orders/**"]}, actor_label="demo-maintainer",
+        ))
+    assert error.value.status_code == 503
+    assert error.value.detail == "Decision saved; Hindsight retention failed."
+    with session_factory(create_database_engine(url))() as session:
+        assert session.get(Decision, SUPERSEDING_DECISION_ID).status == "active"
+        document = session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID)
+        assert document.ingestion_status == "failed"
+        assert document.last_error == "hindsight_retain_failed"
 
 
 def _status_line() -> int:

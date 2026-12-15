@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Retention failures persist a safe application code. Supersession returns HTTP 503 with a saved-decision notice if Hindsight retention fails after the policy transaction commits.
+
 > Review evidence must match an explicit decision path glob for a changed file. Each finding can cite only decisions whose path scope matches its own file. Operation applicability remains a model judgment.
 
 > The synthetic evaluation registry includes a third isolated Billing Service case for organization-scoped invoice reads. Its live Hindsight/Gemini result is unverified.

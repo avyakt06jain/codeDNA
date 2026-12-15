@@ -24,6 +24,10 @@ class HindsightClient(Protocol):
     def recall(self, **kwargs: Any) -> Any: ...
 
 
+class MemoryRetentionError(RuntimeError):
+    """A retention failure with a safe public message."""
+
+
 class HindsightMemoryService:
     def __init__(self, session: Session, client: HindsightClient) -> None:
         self._session = session
@@ -114,11 +118,11 @@ class HindsightMemoryService:
                 ),
                 retain_async=False,
             )
-        except Exception as exc:
+        except Exception:
             document.ingestion_status = "failed"
-            document.last_error = f"{type(exc).__name__}: {exc}"[:2000]
+            document.last_error = "hindsight_retain_failed"
             self._session.commit()
-            raise
+            raise MemoryRetentionError("hindsight_retain_failed") from None
 
         document.ingestion_status = "ready"
         self._session.commit()

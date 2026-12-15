@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Retention failures persist safe codes; supersession reports a saved decision when retention fails. Verification recorded in the session log.
+
 - 2026-12-15: Review citations are restricted to matching decision path scopes. Verification recorded in the session log.
 
 - 2026-12-15: Added a third isolated synthetic evaluation case for invoice access. Live provider verification remains unrun.
@@ -1525,3 +1527,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Tests cover malformed scopes and multi-file citation isolation using local test doubles.
 - Checks: backend pytest 59 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the review integrity and evaluation roadmap.
+
+### 2026-12-15 — Retention failure handling
+- Persist only a safe retention failure code. Supersession reports HTTP 503 with a saved-decision notice if retention fails after commit.
+- Tests verify provider messages are excluded and the saved decision remains active.
+- Checks: backend pytest 62 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.

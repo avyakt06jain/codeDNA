@@ -12,6 +12,7 @@ from codedna_memory.database import (
     session_factory,
 )
 from codedna_memory.models import Decision, MemoryDocument
+from codedna_memory.hindsight_service import HindsightMemoryService, MemoryRetentionError
 from codedna_memory.provenance import ProvenanceError, validate_recalled_fact
 
 
@@ -56,6 +57,20 @@ def test_valid_source_resolves(seeded_session):
     assert evidence.decision_id == "DEC-0042"
     assert evidence.source_pr_id == "pr-acme-42"
     assert evidence.source_pr_number == 42
+
+
+@pytest.mark.parametrize("error", [ValueError("private credential"), RuntimeError("private credential")])
+def test_retention_failure_persists_only_safe_code(seeded_session, error):
+    class FailingClient:
+        def retain(self, **kwargs):
+            raise error
+
+    service = HindsightMemoryService(seeded_session, FailingClient())
+    with pytest.raises(MemoryRetentionError, match="^hindsight_retain_failed$"):
+        service.retain_decision(ACME_REPOSITORY_SLUG, "DEC-0042")
+    document = seeded_session.get(MemoryDocument, DOCUMENT_ID)
+    assert document.ingestion_status == "failed"
+    assert document.last_error == "hindsight_retain_failed"
 
 
 def test_missing_memory_document_is_rejected(seeded_session):
