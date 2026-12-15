@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Supersession rejects invalid path scopes before changing active policy. Verification recorded in the session log.
+
 - 2026-12-15: Retention failures persist safe codes; supersession reports a saved decision when retention fails. Verification recorded in the session log.
 
 - 2026-12-15: Review citations are restricted to matching decision path scopes. Verification recorded in the session log.
@@ -1532,4 +1534,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Persist only a safe retention failure code. Supersession reports HTTP 503 with a saved-decision notice if retention fails after commit.
 - Tests verify provider messages are excluded and the saved decision remains active.
 - Checks: backend pytest 62 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-15 — Validate supersession scope
+- Reject missing, malformed and unsafe path globs before changing the active decision.
+- Tests verify invalid scope leaves the predecessor active and creates no replacement or memory document.
+- Checks: backend pytest 70 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.

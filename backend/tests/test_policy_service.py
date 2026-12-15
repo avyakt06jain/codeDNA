@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from codedna_memory.constants import CANDIDATE_PR_ID, DECISION_ID, SUPERSESSION_SOURCE_PR_ID, SUPERSEDING_DECISION_ID, SUPERSEDING_DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.models import Decision, FeedbackEvent, MemoryDocument
@@ -59,3 +61,22 @@ def test_explicit_maintainer_supersession_changes_authoritative_state():
     document = session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID)
     assert document is not None
     assert document.ingestion_status == "pending"
+
+
+@pytest.mark.parametrize("scope", [
+    {}, {"paths": None}, {"paths": []}, {"paths": [" "]},
+    {"paths": ["src/orders/**", None]}, {"paths": ["../secret"]},
+    {"paths": ["/src/orders/**"]}, {"paths": ["src\\orders\\**"]},
+])
+def test_invalid_scope_cannot_supersede_active_policy(scope):
+    with seeded_session() as session:
+        with pytest.raises(ValueError, match="^invalid_decision_scope$"):
+            supersede_decision(
+                session, decision_id=DECISION_ID, source_pr_id=SUPERSESSION_SOURCE_PR_ID,
+                title="Shipment transitions", rule_text="Use the shipping workflow.",
+                rationale="Preserve the shipment audit events.", scope=scope,
+                actor_label="demo-maintainer",
+            )
+        assert session.get(Decision, DECISION_ID).status == "active"
+        assert session.get(Decision, SUPERSEDING_DECISION_ID) is None
+        assert session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID) is None

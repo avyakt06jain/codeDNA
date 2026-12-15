@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+Supersession requires a nonempty list of relative POSIX path globs in `scope.paths`. Blank, absolute, traversal, and backslash paths are rejected before the old decision changes.
+
 If retention fails after supersession commits, the API returns HTTP 503 stating that the decision was saved. The memory document is marked failed with `hindsight_retain_failed`; provider exception text is not stored. Outstanding failed documents can be retried by the runtime on startup.
 
 **Status:** Verified on 2026-10-27.

@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Supersession validates path scopes before changing active policy state.
+
 Retention failures now redact provider messages and report when supersession was already saved.
 
 Review findings now enforce decision path scopes per file. Operation-level applicability remains a model judgment.

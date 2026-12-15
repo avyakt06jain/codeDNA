@@ -68,6 +68,14 @@ def supersede_decision(
         raise ValueError("maintainer_authority_required")
     if session.get(Decision, SUPERSEDING_DECISION_ID) is not None:
         raise ValueError("superseding_decision_already_exists")
+    paths = scope.get("paths")
+    if not isinstance(paths, list) or not paths or not all(
+        isinstance(path, str) and bool(path.strip()) and path == path.strip()
+        and not path.startswith(("/", "~")) and "\\" not in path
+        and ".." not in path.split("/")
+        for path in paths
+    ):
+        raise ValueError("invalid_decision_scope")
     repository = session.get(Repository, previous.repository_id)
     if repository is None:
         raise ValueError("repository_not_found")
