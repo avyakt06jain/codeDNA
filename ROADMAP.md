@@ -225,5 +225,7 @@
 
 ## Documentation and version-control policy
 
+Memory Lab identity guardrails reject missing or blank matching identifiers. Further comparison integrity work should preserve the six-check contract.
+
 For every meaningful increment: inspect the diff, run relevant checks, update `ROADMAP.md` and `PROGRESS.md`, commit atomically, and push. Mark tests `NOT RUN` when they were not executed. Update `ARCHITECTURE.md` when contracts or deployment decisions change. Create `README.md` only after its commands have been run successfully.
 

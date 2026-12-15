@@ -6,6 +6,14 @@ from typing import Any
 def evaluate_comparison(
     memory: dict[str, Any], baseline: dict[str, Any]
 ) -> dict[str, Any]:
+    def matching_identity(*fields: str) -> bool:
+        return all(
+            isinstance(memory.get(field), str)
+            and bool(memory[field].strip())
+            and memory[field] == baseline.get(field)
+            for field in fields
+        )
+
     memory_findings = memory.get("findings", [])
     baseline_findings = baseline.get("findings", [])
     validated = memory.get("retrieval", {}).get("validated_evidence", [])
@@ -27,9 +35,8 @@ def evaluate_comparison(
         finding for finding in baseline_findings if finding.get("category") == "team_convention"
     ]
     checks = {
-        "same_candidate": memory.get("pr_id") == baseline.get("pr_id"),
-        "same_model": (memory.get("provider"), memory.get("model"))
-        == (baseline.get("provider"), baseline.get("model")),
+        "same_candidate": matching_identity("pr_id"),
+        "same_model": matching_identity("provider", "model"),
         "memory_retrieved_validated_source": bool(validated),
         "memory_produced_grounded_team_finding": bool(memory_team_findings)
         and bool(memory_citations)

@@ -4,6 +4,8 @@
 
 ## Experiment contract
 
+Candidate and model identity checks require nonblank matching PR, provider, and model values in both runs. Missing identity cannot establish a controlled comparison.
+
 Memory Lab queues one persisted comparison job that runs the same stored candidate PR through the same `GeminiReviewModel` instance and structured schema. The memory run recalls and validates Hindsight evidence. The baseline skips recall entirely and receives an empty evidence list. Both runs are persisted before comparison.
 
 The deterministic evaluator passes only when:

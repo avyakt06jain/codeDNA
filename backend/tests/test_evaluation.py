@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from codedna_memory.api import create_app
 from codedna_memory.constants import (
     ANALYTICS_BANK_ID,
@@ -62,6 +64,24 @@ def test_memory_lab_rejects_baseline_contamination():
     result = evaluate_comparison(memory, baseline)
     assert result["passed"] is False
     assert result["checks"]["baseline_has_no_memory_citations"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "check"),
+    [("pr_id", "same_candidate"), ("provider", "same_model"), ("model", "same_model")],
+)
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_memory_lab_rejects_matching_missing_identity(field, check, value):
+    memory = review(
+        "memory",
+        findings=[{"category": "team_convention", "evidence_ids": ["DEC-0103"]}],
+        validated=[{"decision_id": "DEC-0103"}],
+    )
+    baseline = review("baseline", findings=[])
+    memory[field] = baseline[field] = value
+    result = evaluate_comparison(memory, baseline)
+    assert result["checks"][check] is False
+    assert result["passed"] is False
 
 
 class AnalyticsEvaluationModel:

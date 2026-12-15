@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Memory Lab identity guardrails require nonblank matching candidate, provider, and model identifiers in both persisted runs.
+
 > **Engineering source of truth** for CodeDNA v0.1. Defines system topology, service contracts, data ownership, Hindsight lifecycle, review algorithm, security, tests, failure handling and technical execution order.
 >
 > **Design status:** G0–G5 are implemented and locally verified as recorded in `PROGRESS.md`. Proposed production-hardening sections remain explicitly aspirational.

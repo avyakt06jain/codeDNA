@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Memory Lab rejects matching missing or blank candidate, provider, and model identities in its guardrails. Backend pytest **43 passed**, frontend Vitest **325 passed**, frontend build **PASS**. No provider requests were made.
+
 - Date: 2026-11-13
 - Latest verified checkpoint: same-tab and cross-tab review-job recovery preserve the backend-owned memory/baseline mode and reject results from the other mode.
 - Latest checks: frontend focused active-discovery tests **2 passed**; full frontend suite **325 passed across 5 files**; frontend build **PASS**; backend pytest **34 passed**. No provider requests were made.
@@ -1486,3 +1488,8 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Mark only verified roadmap items complete.
 - Update `ARCHITECTURE.md` for changed components, schemas, services, or tradeoffs.
 - Add `README.md` only when its setup and verification commands are tested.
+
+### 2026-12-15 — Memory Lab identity guardrails
+- Require nonblank matching PR, provider and model identifiers before identity checks pass.
+- Checks: backend pytest 43 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the roadmap's evaluation and reliability work.
