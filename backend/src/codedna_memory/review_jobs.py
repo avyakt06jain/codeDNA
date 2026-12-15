@@ -185,11 +185,14 @@ def execute_review_job(
             job.updated_at = utc_now()
             session.commit()
 
+            if (comparison or job.memory_enabled) and memory_client_factory is None:
+                raise ValueError("hindsight_unavailable")
             model = model_factory()
             if comparison:
-                if memory_client_factory is None:
-                    raise ValueError("hindsight_unavailable")
+                assert memory_client_factory is not None
                 with memory_client_factory() as client:
+                    if client is None:
+                        raise ValueError("hindsight_unavailable")
                     job.stage = "recalling_and_reviewing"
                     job.updated_at = utc_now()
                     session.commit()
@@ -211,6 +214,8 @@ def execute_review_job(
                     else nullcontext(None)
                 )
                 with memory_context as client:
+                    if job.memory_enabled and client is None:
+                        raise ValueError("hindsight_unavailable")
                     job.stage = (
                         "recalling_and_reviewing" if job.memory_enabled else "reviewing_diff"
                     )

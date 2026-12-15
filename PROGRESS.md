@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Background memory reviews and comparisons fail explicitly when the memory client is missing, before persisting a review. Backend pytest **47 passed**, frontend Vitest **325 passed**, frontend build **PASS**. No provider requests were made.
+
 - 2026-12-15: Memory Lab rejects matching missing or blank candidate, provider, and model identities in its guardrails. Backend pytest **43 passed**, frontend Vitest **325 passed**, frontend build **PASS**. No provider requests were made.
 
 - Date: 2026-11-13

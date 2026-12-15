@@ -1,11 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 
+import pytest
 from sqlalchemy import select
 
 from codedna_memory.constants import CANDIDATE_PR_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
-from codedna_memory.models import ReviewJob
+from codedna_memory.models import ReviewJob, ReviewRun
 from codedna_memory.review_jobs import claim_review_job, create_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput
 
@@ -140,6 +142,28 @@ def test_background_job_records_sanitized_failure(tmp_path: Path):
         assert stored is not None
         assert stored.status == "failed"
         assert stored.error_code == "review_service_unavailable"
+
+
+@pytest.mark.parametrize("kind", ["review", "comparison"])
+@pytest.mark.parametrize("factory", [None, lambda: nullcontext(None)])
+def test_memory_jobs_fail_closed_without_a_client(tmp_path: Path, kind, factory):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'missing-memory.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=True, kind=kind)
+        job_id = job.id
+
+    execute_review_job(
+        sessions, job_id=job_id, model_factory=JobModel, memory_client_factory=factory
+    )
+
+    with sessions() as session:
+        stored = session.get(ReviewJob, job_id)
+        assert stored.status == stored.stage == "failed"
+        assert stored.error_code == "hindsight_unavailable"
+        assert session.scalars(select(ReviewRun)).all() == []
 
 
 def test_restart_reconciliation_fails_only_nonterminal_jobs(tmp_path: Path):

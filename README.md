@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+Memory-enabled background jobs fail explicitly when their memory client is unavailable. Baseline jobs can run independently.
+
 - Fixtures are synthetic and the labeled evaluation set is small.
 - Gemini free-tier availability can produce transient `429` or `503` failures.
 - The first API boot must load local embedding and reranking models.

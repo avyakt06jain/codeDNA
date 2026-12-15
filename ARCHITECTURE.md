@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Memory-enabled jobs and comparisons fail with `hindsight_unavailable` if the memory factory is absent or yields no client. They cannot silently run a baseline in place of a memory review.
+
 > Memory Lab identity guardrails require nonblank matching candidate, provider, and model identifiers in both persisted runs.
 
 > **Engineering source of truth** for CodeDNA v0.1. Defines system topology, service contracts, data ownership, Hindsight lifecycle, review algorithm, security, tests, failure handling and technical execution order.
