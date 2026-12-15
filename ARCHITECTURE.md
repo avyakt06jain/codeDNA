@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> The synthetic evaluation registry includes a third isolated Billing Service case for organization-scoped invoice reads. Its live Hindsight/Gemini result is unverified.
+
 > Active review claims require matching memory mode. An opposite-mode request receives HTTP 409 without scheduling work.
 
 > Background job errors expose only allowlisted application codes. Other exceptions become `review_service_unavailable`, including provider `ValueError` messages.

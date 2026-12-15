@@ -88,5 +88,7 @@ def build_memory_query(parsed: ParsedDiff) -> str:
         for marker in ("tolocalestring", "tolocaledatestring", "occurredat", "receivedat")
     ):
         tokens.append("timestamp persistence")
+    if "invoice.find" in snippets.lower():
+        tokens.append("invoice lookup")
     concepts = ", ".join(tokens) if tokens else "changed behavior"
     return f"Review historical guidance relevant to {concepts} in {', '.join(parsed.files)}."

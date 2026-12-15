@@ -10,6 +10,14 @@ ANALYTICS_CANDIDATE_PR_ID = "pr-analytics-29"
 ANALYTICS_DECISION_ID = "DEC-0211"
 ANALYTICS_DOCUMENT_ID = "decision-DEC-0211"
 
+BILLING_REPOSITORY_ID = "repo-billing-service"
+BILLING_REPOSITORY_SLUG = "billing-service"
+BILLING_BANK_ID = "codedna-repo-billing-service"
+BILLING_PR_ID = "pr-billing-14"
+BILLING_CANDIDATE_PR_ID = "pr-billing-38"
+BILLING_DECISION_ID = "DEC-0314"
+BILLING_DOCUMENT_ID = "decision-DEC-0314"
+
 SOURCE_PR_ID = "pr-acme-42"
 CANDIDATE_PR_ID = "pr-acme-87"
 DECISION_ID = "DEC-0042"
@@ -19,12 +27,13 @@ SUPERSESSION_CANDIDATE_PR_ID = "pr-acme-120"
 SUPERSEDING_DECISION_ID = "DEC-0103"
 SUPERSEDING_DOCUMENT_ID = "decision-DEC-0103"
 
-# Backend-owned registry for the two synthetic, repository-isolated evaluation
+# Backend-owned registry for synthetic, repository-isolated evaluation
 # fixtures. All user-facing repository, PR, decision, and result fields are
 # resolved from SQLite before a case is exposed by the API.
 EVALUATION_CASE_SPECS = (
     (SUPERSESSION_CANDIDATE_PR_ID, SUPERSEDING_DECISION_ID),
     (ANALYTICS_CANDIDATE_PR_ID, ANALYTICS_DECISION_ID),
+    (BILLING_CANDIDATE_PR_ID, BILLING_DECISION_ID),
 )
 SHIPPING_DECISION_TITLE = "Shipment transitions use the shipping workflow"
 SHIPPING_DECISION_RULE = "Use OrderWorkflow.shipOrder() for transitions to shipped."
@@ -94,6 +103,26 @@ ANALYTICS_CANDIDATE_PR_DIFF = "\n".join(
         " }",
     ]
 ) + "\n"
+
+BILLING_PR_DIFF = "\n".join([
+    "--- a/src/invoices/read.ts",
+    "+++ b/src/invoices/read.ts",
+    "@@ -1,3 +1,3 @@",
+    " export async function readInvoice(id: string, organizationId: string) {",
+    "-  return db.invoice.findUnique({ where: { id } });",
+    "+  return db.invoice.findFirst({ where: { id, organizationId } });",
+    " }",
+]) + "\n"
+
+BILLING_CANDIDATE_PR_DIFF = "\n".join([
+    "--- a/src/invoices/preview.ts",
+    "+++ b/src/invoices/preview.ts",
+    "@@ -1,3 +1,3 @@",
+    " export async function previewInvoice(id: string, organizationId: string) {",
+    "-  return null;",
+    "+  return db.invoice.findUnique({ where: { id } });",
+    " }",
+]) + "\n"
 
 RECALL_QUERY = (
     "The candidate changes an order's shipping state through an ORM write in "

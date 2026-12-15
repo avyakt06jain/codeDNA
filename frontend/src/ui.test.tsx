@@ -2881,7 +2881,7 @@ it("keeps a structurally missing completed comparison distinct from invalid corr
 it("makes both recorded held-out evaluation fixtures inspectable in Memory Lab", async () => {
   installFetch();
   renderAt("/repos/repo-acme-commerce/lab");
-  const fixtures = await screen.findByRole("region", { name: "Verified evaluation fixtures" });
+  const fixtures = await screen.findByRole("region", { name: "Evaluation fixtures" });
   expect(within(fixtures).getByText("2 cases")).toBeTruthy();
   expect(within(fixtures).getByText("Source PR #103 → held-out PR #120")).toBeTruthy();
   expect(within(fixtures).getByText("DEC-0103 · active")).toBeTruthy();
@@ -2947,7 +2947,7 @@ it("opens a recorded fixture on its held-out candidate without starting work", a
 it("refreshes a healthy fixture catalog through GET only", async () => {
   const fetchMock = installFetch({ evaluationCaseUpdateAfter: 2, evaluationCaseDelayMs: 50 });
   renderAt("/repos/repo-acme-commerce/lab");
-  const fixtures = screen.getByRole("region", { name: "Verified evaluation fixtures" });
+  const fixtures = screen.getByRole("region", { name: "Evaluation fixtures" });
   expect(fixtures.getAttribute("aria-busy")).toBe("true");
   expect(await within(fixtures).findAllByText(/6\/6 guardrails passed in latest stored run/)).toHaveLength(2);
   expect(fixtures.getAttribute("aria-busy")).toBe("false");
@@ -2962,7 +2962,7 @@ it("refreshes a healthy fixture catalog through GET only", async () => {
   expect(within(fixtures).getByText("job-acme-new-proof").tagName).toBe("CODE");
   expect(fixtures.querySelector('time[datetime="2026-11-05T00:00:00.000Z"]')).toBeTruthy();
   expect(fixtures.getAttribute("aria-busy")).toBe("false");
-  await waitFor(() => expect(document.activeElement).toBe(within(fixtures).getByRole("heading", { name: "Verified evaluation fixtures" })));
+  await waitFor(() => expect(document.activeElement).toBe(within(fixtures).getByRole("heading", { name: "Evaluation fixtures" })));
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/evaluation-cases"))).toHaveLength(2);
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
@@ -2970,7 +2970,7 @@ it("refreshes a healthy fixture catalog through GET only", async () => {
 it("preserves the last fixture catalog when refresh recovery is exhausted", async () => {
   const fetchMock = installFetch({ evaluationCaseFailures: 4, evaluationCaseFailuresAfter: 1 });
   renderAt("/repos/repo-acme-commerce/lab");
-  const fixtures = await screen.findByRole("region", { name: "Verified evaluation fixtures" });
+  const fixtures = await screen.findByRole("region", { name: "Evaluation fixtures" });
   expect(await within(fixtures).findByText("Source PR #103 → held-out PR #120")).toBeTruthy();
   const checkedBefore = within(fixtures).getByText(/Last checked/i).querySelector("time")?.getAttribute("datetime");
   fireEvent.click(within(fixtures).getByRole("button", { name: "Refresh fixture catalog" }));
@@ -3022,7 +3022,7 @@ it("does not announce an unchanged fixture result after comparison completion", 
 it("recovers a transient fixture-catalog outage without starting work", async () => {
   const fetchMock = installFetch({ evaluationCaseFailures: 1 });
   renderAt("/repos/repo-acme-commerce/lab");
-  const fixtures = await screen.findByRole("region", { name: "Verified evaluation fixtures" });
+  const fixtures = await screen.findByRole("region", { name: "Evaluation fixtures" });
   expect(await within(fixtures).findByText("2 cases")).toBeTruthy();
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/evaluation-cases"))).toHaveLength(2);
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
@@ -3036,9 +3036,9 @@ it("retries an exhausted fixture catalog through GET only", async () => {
   expect(screen.queryByText(/Showing last-known-good fixture data/)).toBeNull();
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/evaluation-cases"))).toHaveLength(4);
   fireEvent.click(retry);
-  const fixtures = screen.getByRole("region", { name: "Verified evaluation fixtures" });
+  const fixtures = screen.getByRole("region", { name: "Evaluation fixtures" });
   expect(await within(fixtures).findByText("2 cases")).toBeTruthy();
-  await waitFor(() => expect(document.activeElement).toBe(within(fixtures).getByRole("heading", { name: "Verified evaluation fixtures" })));
+  await waitFor(() => expect(document.activeElement).toBe(within(fixtures).getByRole("heading", { name: "Evaluation fixtures" })));
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/evaluation-cases"))).toHaveLength(5);
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });

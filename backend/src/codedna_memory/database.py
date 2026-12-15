@@ -21,6 +21,15 @@ from .constants import (
     ANALYTICS_PR_ID,
     ANALYTICS_REPOSITORY_ID,
     ANALYTICS_REPOSITORY_SLUG,
+    BILLING_BANK_ID,
+    BILLING_CANDIDATE_PR_DIFF,
+    BILLING_CANDIDATE_PR_ID,
+    BILLING_DECISION_ID,
+    BILLING_DOCUMENT_ID,
+    BILLING_PR_DIFF,
+    BILLING_PR_ID,
+    BILLING_REPOSITORY_ID,
+    BILLING_REPOSITORY_SLUG,
     CANDIDATE_PR_DIFF,
     CANDIDATE_PR_ID,
     DECISION_ID,
@@ -132,6 +141,11 @@ def seed_synthetic_provenance(session: Session) -> None:
                 hindsight_bank_id=ANALYTICS_BANK_ID,
             )
         )
+    if session.get(Repository, BILLING_REPOSITORY_ID) is None:
+        session.add(Repository(
+            id=BILLING_REPOSITORY_ID, slug=BILLING_REPOSITORY_SLUG,
+            display_name="Billing Service (synthetic)", hindsight_bank_id=BILLING_BANK_ID,
+        ))
     session.flush()
 
     if session.get(PullRequest, SOURCE_PR_ID) is None:
@@ -300,5 +314,37 @@ def seed_synthetic_provenance(session: Session) -> None:
                 ingestion_status="pending",
             )
         )
+    if session.get(PullRequest, BILLING_PR_ID) is None:
+        session.add(PullRequest(
+            id=BILLING_PR_ID, repository_id=BILLING_REPOSITORY_ID, number=14,
+            title="Scope invoice reads to the organization",
+            description="Synthetic historical billing-service review.",
+            diff_text=BILLING_PR_DIFF, created_at=datetime(2026, 10, 19, tzinfo=timezone.utc),
+        ))
+    if session.get(PullRequest, BILLING_CANDIDATE_PR_ID) is None:
+        session.add(PullRequest(
+            id=BILLING_CANDIDATE_PR_ID, repository_id=BILLING_REPOSITORY_ID, number=38,
+            title="Add invoice preview endpoint",
+            description="Synthetic held-out invoice preview candidate.",
+            diff_text=BILLING_CANDIDATE_PR_DIFF,
+            created_at=datetime(2026, 10, 27, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(Decision, BILLING_DECISION_ID) is None:
+        session.add(Decision(
+            id=BILLING_DECISION_ID, repository_id=BILLING_REPOSITORY_ID,
+            source_pr_id=BILLING_PR_ID, title="Invoice reads require organization scope",
+            rule_text="Scope invoice lookups to the requesting organization.",
+            rationale="An invoice ID alone can expose another organization's billing data.",
+            scope_json=json.dumps({"paths": ["src/invoices/**"], "operations": ["invoice reads"]}, sort_keys=True),
+            authority="reviewer_confirmed", status="active",
+            effective_at=datetime(2026, 10, 19, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(MemoryDocument, BILLING_DOCUMENT_ID) is None:
+        session.add(MemoryDocument(
+            document_id=BILLING_DOCUMENT_ID, repository_id=BILLING_REPOSITORY_ID,
+            decision_id=BILLING_DECISION_ID, bank_id=BILLING_BANK_ID, ingestion_status="pending",
+        ))
     session.commit()
 

@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Added a third isolated synthetic evaluation case for invoice access. Live provider verification remains unrun.
+
 - 2026-12-15: Review claims reject active opposite-mode work with HTTP 409 and schedule no replacement. Verification recorded in the session log.
 
 - 2026-12-15: Background jobs now redact unexpected exception messages, including `ValueError`, before persisting failure status. Verification recorded in the session log below.
@@ -1509,3 +1511,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Reject opposite-mode active review claims with HTTP 409; compatible claims still reuse the existing job.
 - Checks: backend pytest 51 passed; frontend Vitest 325 passed; frontend build passed. No provider requests.
 - Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-15 — Billing evaluation fixture
+- Added synthetic Billing Service history and a held-out invoice preview in a separate bank. The catalog and guarded demo reset include the new repository.
+- Offline tests check answer leakage and provenance isolation. Live Hindsight/Gemini verification was not run.
+- Checks: backend pytest 52 passed; frontend Vitest 325 passed; frontend build passed.
+- Next: verify the new case with authorized free-tier provider access when available.

@@ -16,10 +16,11 @@ from .database import (
     seed_synthetic_provenance,
     session_factory,
 )
+from .constants import BILLING_BANK_ID, BILLING_REPOSITORY_SLUG
 from .models import Base
 
 
-DEMO_BANKS = ("codedna-repo-acme-commerce", "codedna-repo-analytics-service")
+DEMO_BANKS = ("codedna-repo-acme-commerce", "codedna-repo-analytics-service", BILLING_BANK_ID)
 
 
 def main() -> None:
@@ -72,7 +73,7 @@ def main() -> None:
             {
                 "status": "reset",
                 "deleted_banks": deleted_banks,
-                "seeded_repositories": ["acme-commerce", "analytics-service"],
+                "seeded_repositories": ["acme-commerce", "analytics-service", BILLING_REPOSITORY_SLUG],
             },
             indent=2,
             sort_keys=True,

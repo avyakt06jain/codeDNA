@@ -485,8 +485,8 @@ export function MemoryLabPage() {
       <section className="evaluation-cases" aria-labelledby="evaluation-cases-title" aria-busy={casesLoading}>
         <div className="evaluation-cases-head">
           <div>
-            <h2 id="evaluation-cases-title" ref={casesHeading} tabIndex={-1}>Verified evaluation fixtures</h2>
-            <p>Two synthetic held-out cases have recorded live Hindsight/Gemini proofs. These are case counts, not an accuracy score.</p>
+            <h2 id="evaluation-cases-title" ref={casesHeading} tabIndex={-1}>Evaluation fixtures</h2>
+            <p>Synthetic held-out cases for controlled comparisons. Results are case counts, not an accuracy score.</p>
             {casesCheckedAt ? (
               <p className="catalog-checked">
                 Last checked <time dateTime={casesCheckedAt}>{formatWhen(casesCheckedAt) ?? casesCheckedAt}</time>
