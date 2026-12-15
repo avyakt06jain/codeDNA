@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.diff_parser import DiffValidationError, parse_unified_diff
-from codedna_memory.models import PullRequest
+from codedna_memory.models import Decision, PullRequest
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput, ReviewRequest
-from codedna_memory.review_service import ReviewService, serialize_review, validate_candidate
+from codedna_memory.review_service import ReviewService, decision_applies_to_path, serialize_review, validate_candidate
 
 
 class FakeModel:
@@ -62,6 +64,18 @@ def test_diff_parser_maps_only_added_new_lines():
     assert [line.new_line for line in parsed.added_lines] == [18, 19, 20]
     assert parsed.allows("src/orders/update.ts", 19)
     assert not parsed.allows("src/orders/update.ts", 17)
+
+
+@pytest.mark.parametrize("scope", ["invalid", "null", '{}', '{"paths": []}',
+                                    '{"paths": ["src/orders/**", null]}'])
+def test_decision_scope_rejects_missing_or_malformed_paths(scope):
+    assert not decision_applies_to_path(Decision(scope_json=scope), "src/orders/update.ts")
+
+
+def test_decision_scope_matches_only_its_path():
+    decision = Decision(scope_json='{"paths": ["src/orders/**"]}')
+    assert decision_applies_to_path(decision, "src/orders/update.ts")
+    assert not decision_applies_to_path(decision, "src/events/update.ts")
 
 
 def test_diff_parser_rejects_path_traversal():

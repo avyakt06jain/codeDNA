@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Review evidence must match an explicit decision path glob for a changed file. Each finding can cite only decisions whose path scope matches its own file. Operation applicability remains a model judgment.
+
 > The synthetic evaluation registry includes a third isolated Billing Service case for organization-scoped invoice reads. Its live Hindsight/Gemini result is unverified.
 
 > Active review claims require matching memory mode. An opposite-mode request receives HTTP 409 without scheduling work.

@@ -1,5 +1,7 @@
 # Review Engine
 
+The engine filters recalled decisions by their explicit `scope.paths` globs and validates each citation against the finding's file. Missing or malformed path scopes fail closed. Operation applicability remains a model judgment.
+
 **Status:** Verified for the synthetic PR #87 G2 slice on 2026-10-27.
 
 ## Contract

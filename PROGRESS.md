@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-15: Review citations are restricted to matching decision path scopes. Verification recorded in the session log.
+
 - 2026-12-15: Added a third isolated synthetic evaluation case for invoice access. Live provider verification remains unrun.
 
 - 2026-12-15: Review claims reject active opposite-mode work with HTTP 409 and schedule no replacement. Verification recorded in the session log.
@@ -1517,3 +1519,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Offline tests check answer leakage and provenance isolation. Live Hindsight/Gemini verification was not run.
 - Checks: backend pytest 52 passed; frontend Vitest 325 passed; frontend build passed.
 - Next: verify the new case with authorized free-tier provider access when available.
+
+### 2026-12-15 — Decision path applicability
+- Filter recalled decisions to explicit matching path scopes and reject citations for other files. Operation-level applicability remains a model judgment.
+- Tests cover malformed scopes and multi-file citation isolation using local test doubles.
+- Checks: backend pytest 59 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the review integrity and evaluation roadmap.

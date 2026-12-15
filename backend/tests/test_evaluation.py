@@ -25,7 +25,7 @@ from codedna_memory.database import (
 )
 from codedna_memory.diff_parser import build_memory_query, parse_unified_diff
 from codedna_memory.evaluation import evaluate_comparison
-from codedna_memory.models import MemoryDocument, PullRequest, ReviewJob
+from codedna_memory.models import Decision, MemoryDocument, PullRequest, ReviewJob
 from codedna_memory.provenance import ProvenanceError, validate_recalled_fact
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput
 from codedna_memory.review_service import ReviewService, serialize_review
@@ -287,3 +287,47 @@ def test_billing_fixture_is_held_out_and_repository_isolated(tmp_path):
     case = next(item for item in route() if item["candidate_pr_id"] == BILLING_CANDIDATE_PR_ID)
     assert case["decision_id"] == BILLING_DECISION_ID
     assert case["latest_evaluation"] is None
+
+
+def test_review_cites_decisions_only_for_matching_file_scope(tmp_path):
+    class ScopeTestModel:
+        provider = "test"
+        model_name = "scope-test"
+
+        def generate(self, parsed, evidence):
+            return ReviewModelOutput(findings=[
+                CandidateFinding(
+                    file_path=path, new_line=line, severity="warning",
+                    category="team_convention", title="Check the recorded convention",
+                    explanation="The change may conflict with the recorded convention.",
+                    confidence="medium", evidence_ids=[ANALYTICS_DECISION_ID],
+                )
+                for path, line in (("src/events/session.ts", 4), ("src/other.ts", 1))
+            ])
+
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'scope.sqlite3'}")
+    initialize_schema(engine)
+    with session_factory(engine)() as session:
+        seed_synthetic_provenance(session)
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        candidate = session.get(PullRequest, ANALYTICS_CANDIDATE_PR_ID)
+        candidate.diff_text += "--- a/src/other.ts\n+++ b/src/other.ts\n@@ -0,0 +1 @@\n+changed();\n"
+        session.commit()
+        run = ReviewService(session, ScopeTestModel()).run(
+            pr_id=ANALYTICS_CANDIDATE_PR_ID, memory_client=AnalyticsRecallClient()
+        )
+        result = serialize_review(session, run)
+        assert [item["file_path"] for item in result["findings"]] == ["src/events/session.ts"], result
+        assert result["validation"]["dropped"][0]["reason"] == "team_finding_unallowlisted_evidence"
+
+        session.get(Decision, ANALYTICS_DECISION_ID).scope_json = '{"paths": []}'
+        session.commit()
+        run = ReviewService(session, ScopeTestModel()).run(
+            pr_id=ANALYTICS_CANDIDATE_PR_ID, memory_client=AnalyticsRecallClient()
+        )
+        result = serialize_review(session, run)
+        assert result["findings"] == []
+        assert result["retrieval"]["validated_evidence"] == []
+        assert result["retrieval"]["rejected_evidence"] == [
+            {"fact_id": "fact-analytics-1", "reason": "decision_scope_mismatch"}
+        ]

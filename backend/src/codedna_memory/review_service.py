@@ -4,6 +4,7 @@ import json
 import time
 import uuid
 from dataclasses import asdict
+from fnmatch import fnmatchcase
 from typing import Any
 
 from sqlalchemy import select
@@ -18,6 +19,21 @@ from .review_schemas import CandidateFinding
 
 def _elapsed_ms(started: float) -> int:
     return max(0, int((time.perf_counter() - started) * 1000))
+
+
+def decision_applies_to_path(decision: Decision, path: str) -> bool:
+    """Require an explicit matching path scope before citing a decision."""
+    try:
+        scope = json.loads(decision.scope_json)
+    except (TypeError, ValueError):
+        return False
+    paths = scope.get("paths") if isinstance(scope, dict) else None
+    return (
+        isinstance(paths, list)
+        and bool(paths)
+        and all(isinstance(pattern, str) and bool(pattern.strip()) for pattern in paths)
+        and any(fnmatchcase(path, pattern) for pattern in paths)
+    )
 
 
 def validate_candidate(
@@ -73,6 +89,7 @@ class ReviewService:
         retrieval: dict[str, Any] = {"query": None, "validated_evidence": []}
         evidence_prompt: list[dict[str, object]] = []
         fact_by_decision: dict[str, str] = {}
+        decisions_by_id: dict[str, Decision] = {}
         query_ms = 0
         recall_ms = 0
         if memory_client is not None:
@@ -85,10 +102,18 @@ class ReviewService:
             ).recall_validated(repository.slug, query)
             recall_ms = _elapsed_ms(recall_started)
             retrieval = recalled
+            applicable_evidence = []
             for item in recalled["validated_evidence"]:
                 decision = self._session.get(Decision, item["decision_id"])
-                if decision is None:
+                if decision is None or not any(
+                    decision_applies_to_path(decision, path) for path in parsed.files
+                ):
+                    retrieval["rejected_evidence"].append({
+                        "fact_id": item["fact_id"], "reason": "decision_scope_mismatch",
+                    })
                     continue
+                applicable_evidence.append(item)
+                decisions_by_id[decision.id] = decision
                 evidence_prompt.append(
                     {
                         "decision_id": decision.id,
@@ -98,14 +123,18 @@ class ReviewService:
                     }
                 )
                 fact_by_decision[decision.id] = item["fact_id"]
+            retrieval["validated_evidence"] = applicable_evidence
 
         generation_started = time.perf_counter()
         output = self._model.generate(parsed, evidence_prompt)
         generation_ms = _elapsed_ms(generation_started)
-        allowed = set(fact_by_decision)
         dropped: list[dict[str, str]] = []
         validation_started = time.perf_counter()
         for candidate in output.findings:
+            allowed = {
+                decision_id for decision_id, decision in decisions_by_id.items()
+                if decision_applies_to_path(decision, candidate.file_path)
+            }
             reason = validate_candidate(
                 candidate, parsed=parsed, allowed_decision_ids=allowed
             )

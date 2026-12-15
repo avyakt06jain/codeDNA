@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Review findings now enforce decision path scopes per file. Operation-level applicability remains a model judgment.
+
 The third synthetic evaluation case covers organization-scoped invoice reads. Offline isolation is tested; live provider verification remains pending.
 
 Review claims now reject an active opposite-mode review with HTTP 409.
