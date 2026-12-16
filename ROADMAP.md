@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Claim failures now attempt to mark queued jobs failed without changing jobs another worker owns.
+
 Queued jobs now use a conditional execution claim to prevent duplicate provider work.
 
 Comparison jobs now retain the completed memory run link if the baseline fails.

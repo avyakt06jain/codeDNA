@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlalchemy import event, select
+from sqlalchemy import event, select, update
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID
@@ -190,6 +190,41 @@ def test_concurrent_execution_claims_one_queued_job(tmp_path: Path):
         assert session.get(ReviewJob, job_id).status == "complete"
         assert len(session.scalars(select(ReviewRun)).all()) == 1
     assert len(model_starts) == 1
+
+
+@pytest.mark.parametrize("another_worker_claimed", [False, True])
+def test_claim_error_only_fails_a_still_queued_job(tmp_path: Path, another_worker_claimed: bool):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'claim-error.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job_id = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False).id
+
+    injected = False
+
+    def fail_first_claim(connection, _cursor, statement, _params, _context, _many):
+        nonlocal injected
+        if statement.startswith("UPDATE review_jobs") and not injected:
+            injected = True
+            if another_worker_claimed:
+                with engine.begin() as other:
+                    other.execute(update(ReviewJob).where(ReviewJob.id == job_id).values(
+                        status="running", stage="reviewing_diff"
+                    ))
+            raise RuntimeError("test claim failure")
+
+    event.listen(engine, "before_cursor_execute", fail_first_claim)
+    try:
+        execute_review_job(sessions, job_id=job_id, model_factory=JobModel, memory_client_factory=None)
+    finally:
+        event.remove(engine, "before_cursor_execute", fail_first_claim)
+
+    with sessions() as session:
+        stored = session.get(ReviewJob, job_id)
+        assert stored.status == ("running" if another_worker_claimed else "failed")
+        assert stored.error_code == (None if another_worker_claimed else "review_service_unavailable")
+        assert session.scalars(select(ReviewRun)).all() == []
 
 
 @pytest.mark.parametrize("error", [

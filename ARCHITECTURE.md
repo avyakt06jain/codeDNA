@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> If a worker cannot claim a job, it attempts to mark the job failed only while it remains queued. A running job owned by another worker is preserved.
+
 > Workers claim queued jobs with a conditional database update before starting provider work. Duplicate execution attempts cannot claim an already running job.
 
 > Comparison jobs persist the completed memory run ID before starting the baseline. A later failure retains the link for diagnostics while the job remains failed.

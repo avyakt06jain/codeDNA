@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-16: Background claim failures attempt to fail still queued jobs while preserving jobs claimed by another worker. Verification recorded in the session log.
+
 - 2026-12-16: Conditional execution claims prevent two workers from starting the same queued job. Verification recorded in the session log.
 
 - 2026-12-16: Comparison jobs persist the memory run link before starting the baseline, preserving diagnostics on partial failure. Verification recorded in the session log.
@@ -1561,4 +1563,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-16 — Atomic worker execution claim
 - Claim queued jobs with a conditional update before starting provider work. Duplicate executions leave the winning job unchanged.
 - Checks: backend pytest 74 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-16 — Record claim failures
+- A failed execution claim marks a still queued job failed when the database is available. Other workers' running jobs remain unchanged.
+- Checks: backend pytest 76 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.

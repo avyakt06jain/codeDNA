@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+If a background job cannot be claimed, the worker records a failure when the job is still queued and the database is available.
+
 Background workers claim queued jobs before provider work. Duplicate execution attempts leave the claimed job alone.
 
 Failed comparisons can retain a completed memory run for diagnostics. Only completed paired jobs are shown as comparison results.

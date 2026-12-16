@@ -264,6 +264,16 @@ def execute_review_job(
     except Exception as exc:
         if not owns_job:
             logger.warning("Review job claim failed for %s", job_id)
+            try:
+                with sessions() as session:
+                    session.execute(
+                        update(ReviewJob)
+                        .where(ReviewJob.id == job_id, ReviewJob.status == "queued")
+                        .values(status="failed", stage="failed", error_code="review_service_unavailable", updated_at=utc_now())
+                    )
+                    session.commit()
+            except Exception:
+                logger.warning("Could not record review job claim failure for %s", job_id)
             return
         with sessions() as session:
             job = session.get(ReviewJob, job_id)
