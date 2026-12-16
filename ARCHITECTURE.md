@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Supersession serializes the SQLite policy check and mutation with `BEGIN IMMEDIATE`. A competing transition receives HTTP 409 after the first commits. Retention remains outside the policy transaction.
+
 > Reviews defer their first database write until remote recall and generation finish. Before accepting citations, the engine refreshes decision authority, status, repository and prompt text inside the write transaction.
 
 > If a worker cannot claim a job, it attempts to mark the job failed only while it remains queued. A running job owned by another worker is preserved.

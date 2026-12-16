@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+SQLite serializes the predecessor check and policy mutation. A competing supersession receives HTTP 409 when the predecessor is no longer active or the replacement already exists. Retention runs after the policy commit.
+
 Supersession requires a nonempty list of relative POSIX path globs in `scope.paths`. Blank, absolute, traversal, and backslash paths are rejected before the old decision changes.
 
 If retention fails after supersession commits, the API returns HTTP 503 stating that the decision was saved. The memory document is marked failed with `hindsight_retain_failed`; provider exception text is not stored. Outstanding failed documents can be retried by the runtime on startup.

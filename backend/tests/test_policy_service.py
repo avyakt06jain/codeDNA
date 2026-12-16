@@ -1,12 +1,18 @@
 from __future__ import annotations
 
-import pytest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from threading import Barrier
 
+import pytest
+from fastapi import HTTPException
+
+from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID, DECISION_ID, SUPERSESSION_SOURCE_PR_ID, SUPERSEDING_DECISION_ID, SUPERSEDING_DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.models import Decision, FeedbackEvent, MemoryDocument
-from codedna_memory.policy_service import record_feedback, supersede_decision
-from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput
+from codedna_memory.policy_service import PolicyConflict, record_feedback, supersede_decision
+from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput, SupersedeRequest
 from codedna_memory.review_service import ReviewService
 
 
@@ -61,6 +67,53 @@ def test_explicit_maintainer_supersession_changes_authoritative_state():
     document = session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID)
     assert document is not None
     assert document.ingestion_status == "pending"
+
+
+def test_concurrent_supersession_has_one_winner(tmp_path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'supersession.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+    start = Barrier(2)
+
+    def supersede():
+        with sessions() as session:
+            start.wait()
+            try:
+                return supersede_decision(
+                    session, decision_id=DECISION_ID, source_pr_id=SUPERSESSION_SOURCE_PR_ID,
+                    title="Shipment transitions", rule_text="Use the shipping workflow.",
+                    rationale="Preserve shipment audit events.", scope={"paths": ["src/orders/**"]},
+                    actor_label="demo-maintainer",
+                ).id
+            except PolicyConflict as exc:
+                return str(exc)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        results = list(workers.map(lambda _: supersede(), range(2)))
+    assert sorted(results) == sorted([SUPERSEDING_DECISION_ID, "active_decision_not_found"])
+    with sessions() as session:
+        assert session.get(Decision, DECISION_ID).status == "superseded"
+        assert session.get(Decision, SUPERSEDING_DECISION_ID).status == "active"
+        assert session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID).ingestion_status == "pending"
+
+
+def test_supersession_endpoint_reports_conflict(tmp_path):
+    app = create_app(database_url=f"sqlite:///{tmp_path / 'policy-api.sqlite3'}",
+                     memory_client_factory=lambda: nullcontext(None))
+    route = next(item.endpoint for item in app.routes
+                 if getattr(item, "path", None) == "/api/decisions/{decision_id}/supersede")
+    request = SupersedeRequest(
+        source_pr_id=SUPERSESSION_SOURCE_PR_ID, title="Shipment transitions",
+        rule_text="Use the shipping workflow.", rationale="Preserve shipment audit events.",
+        scope={"paths": ["src/orders/**"]}, actor_label="demo-maintainer",
+    )
+    assert route(DECISION_ID, request)["id"] == SUPERSEDING_DECISION_ID
+    with pytest.raises(HTTPException) as error:
+        route(DECISION_ID, request)
+    assert error.value.status_code == 409
+    assert error.value.detail == "active_decision_not_found"
 
 
 @pytest.mark.parametrize("scope", [

@@ -4,6 +4,7 @@ import json
 import uuid
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .constants import (
@@ -18,6 +19,10 @@ from .constants import (
 )
 from .hindsight_service import HindsightMemoryService
 from .models import Decision, FeedbackEvent, Finding, MemoryDocument, PullRequest, Repository
+
+
+class PolicyConflict(ValueError):
+    """The requested policy transition is no longer available."""
 
 
 def record_feedback(
@@ -58,16 +63,39 @@ def supersede_decision(
     actor_label: str,
     memory_client: Any | None = None,
 ) -> Decision:
-    previous = session.get(Decision, decision_id)
-    if previous is None or previous.status != "active":
+    try:
+        if session.bind is not None and session.bind.dialect.name == "sqlite":
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        return _supersede_decision_locked(
+            session, decision_id=decision_id, source_pr_id=source_pr_id, title=title,
+            rule_text=rule_text, rationale=rationale, scope=scope,
+            actor_label=actor_label, memory_client=memory_client,
+        )
+    except Exception:
+        session.rollback()
+        raise
+
+
+def _supersede_decision_locked(
+    session: Session, *, decision_id: str, source_pr_id: str, title: str,
+    rule_text: str, rationale: str, scope: dict[str, object], actor_label: str,
+    memory_client: Any | None,
+) -> Decision:
+    previous = session.scalar(
+        select(Decision).where(Decision.id == decision_id).with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if previous is None:
         raise ValueError("active_decision_not_found")
+    if previous.status != "active":
+        raise PolicyConflict("active_decision_not_found")
     source = session.get(PullRequest, source_pr_id)
     if source is None or source.repository_id != previous.repository_id:
         raise ValueError("supersession_source_pr_mismatch")
     if actor_label != "demo-maintainer":
         raise ValueError("maintainer_authority_required")
-    if session.get(Decision, SUPERSEDING_DECISION_ID) is not None:
-        raise ValueError("superseding_decision_already_exists")
+    if session.get(Decision, SUPERSEDING_DECISION_ID, populate_existing=True) is not None:
+        raise PolicyConflict("superseding_decision_already_exists")
     paths = scope.get("paths")
     if not isinstance(paths, list) or not paths or not all(
         isinstance(path, str) and bool(path.strip()) and path == path.strip()

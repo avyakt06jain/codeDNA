@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-16: SQLite supersession serializes policy checks and mutations, with HTTP 409 for conflicting transitions.
+
 - 2026-12-16: Review generation no longer holds a SQLite write lock across provider calls. Decision authority is refreshed before citation acceptance.
 
 - 2026-12-16: Background claim failures attempt to fail still queued jobs while preserving jobs claimed by another worker. Verification recorded in the session log.
@@ -1576,3 +1578,8 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Defer review writes until recall and generation finish. Refresh decision authority and prompt text before accepting citations, excluding decisions changed during generation.
 - Checks: `\.venv\Scripts\python.exe -m pytest backend/tests -q` passed 78 tests; frontend `npm.cmd test -- --run` passed 325 tests; `npm.cmd run build` passed. Tests used local doubles, with no provider calls.
 - Next: verify the live provider workflow when authorized free-tier access is available.
+
+### 2026-12-16 — Serialize policy supersession
+- Serialize SQLite policy validation and mutation; return HTTP 409 when the transition is no longer available. Retention occurs after the policy commit.
+- Checks: backend pytest 80 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.

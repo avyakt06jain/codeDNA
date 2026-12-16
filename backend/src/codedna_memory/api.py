@@ -24,7 +24,7 @@ from .evaluation import evaluate_comparison
 from .hindsight_runtime import get_runtime, shared_memory_client
 from .hindsight_service import MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
-from .policy_service import prepare_evolved_demo, record_feedback, supersede_decision
+from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
 from .review_model import GeminiReviewModel, ReviewModel
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
@@ -401,6 +401,8 @@ def create_app(
                 return {"id": replacement.id, "status": replacement.status, "authority": replacement.authority, "source_pr_id": replacement.source_pr_id, "memory": {"document_id": document.document_id, "ingestion_status": document.ingestion_status}}
         except MemoryRetentionError as exc:
             raise HTTPException(503, "Decision saved; Hindsight retention failed.") from exc
+        except PolicyConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 

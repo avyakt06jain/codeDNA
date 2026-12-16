@@ -1,5 +1,7 @@
 # CodeDNA
 
+Concurrent supersession attempts leave one winning policy transition. A conflicting request receives HTTP 409.
+
 Reviews write results after provider calls, allowing other jobs to update their status during generation. Decisions changed during generation are excluded from citations.
 
 **Engineering memory for better code.**
