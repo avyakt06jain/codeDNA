@@ -83,13 +83,11 @@ class ReviewService:
             model_name=self._model.model_name,
             status="running",
         )
-        self._session.add(run)
-        self._session.flush()
-
         retrieval: dict[str, Any] = {"query": None, "validated_evidence": []}
         evidence_prompt: list[dict[str, object]] = []
         fact_by_decision: dict[str, str] = {}
         decisions_by_id: dict[str, Decision] = {}
+        prompt_rules: dict[str, tuple[str, str]] = {}
         query_ms = 0
         recall_ms = 0
         if memory_client is not None:
@@ -114,6 +112,7 @@ class ReviewService:
                     continue
                 applicable_evidence.append(item)
                 decisions_by_id[decision.id] = decision
+                prompt_rules[decision.id] = (decision.rule_text, decision.rationale)
                 evidence_prompt.append(
                     {
                         "decision_id": decision.id,
@@ -128,6 +127,32 @@ class ReviewService:
         generation_started = time.perf_counter()
         output = self._model.generate(parsed, evidence_prompt)
         generation_ms = _elapsed_ms(generation_started)
+        # Avoid holding a SQLite write lock across remote recall and generation.
+        self._session.add(run)
+        self._session.flush()
+        # Policy may have changed while the provider was running. Refresh under
+        # the write transaction before accepting citations to the earlier prompt.
+        if decisions_by_id:
+            current = self._session.scalars(
+                select(Decision).where(Decision.id.in_(decisions_by_id))
+                .with_for_update().execution_options(populate_existing=True)
+            ).all()
+            decisions_by_id = {
+                decision.id: decision for decision in current
+                if decision.repository_id == repository.id
+                and decision.status == "active"
+                and decision.authority == "reviewer_confirmed"
+                and (decision.rule_text, decision.rationale) == prompt_rules[decision.id]
+            }
+            retained = []
+            for item in retrieval["validated_evidence"]:
+                if item["decision_id"] in decisions_by_id:
+                    retained.append(item)
+                else:
+                    retrieval["rejected_evidence"].append({
+                        "fact_id": item["fact_id"], "reason": "decision_changed_during_review",
+                    })
+            retrieval["validated_evidence"] = retained
         dropped: list[dict[str, str]] = []
         validation_started = time.perf_counter()
         for candidate in output.findings:

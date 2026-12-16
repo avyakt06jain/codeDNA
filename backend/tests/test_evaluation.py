@@ -331,3 +331,32 @@ def test_review_cites_decisions_only_for_matching_file_scope(tmp_path):
         assert result["retrieval"]["rejected_evidence"] == [
             {"fact_id": "fact-analytics-1", "reason": "decision_scope_mismatch"}
         ]
+
+
+def test_policy_change_during_generation_rejects_stale_citation(tmp_path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'policy-race.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        session.commit()
+
+    class ChangingPolicyModel(AnalyticsEvaluationModel):
+        def generate(self, parsed, evidence):
+            with sessions() as other:
+                other.connection().exec_driver_sql("PRAGMA busy_timeout=0")
+                other.get(Decision, ANALYTICS_DECISION_ID).status = "superseded"
+                other.commit()
+            return super().generate(parsed, evidence)
+
+    with sessions() as session:
+        run = ReviewService(session, ChangingPolicyModel()).run(
+            pr_id=ANALYTICS_CANDIDATE_PR_ID, memory_client=AnalyticsRecallClient()
+        )
+        result = serialize_review(session, run)
+        assert result["findings"] == []
+        assert result["retrieval"]["validated_evidence"] == []
+        assert result["retrieval"]["rejected_evidence"] == [
+            {"fact_id": "fact-analytics-1", "reason": "decision_changed_during_review"}
+        ]

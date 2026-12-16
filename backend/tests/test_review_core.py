@@ -11,7 +11,8 @@ from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.diff_parser import DiffValidationError, parse_unified_diff
-from codedna_memory.models import Decision, PullRequest, ReviewRun
+from codedna_memory.models import Decision, PullRequest, ReviewJob, ReviewRun
+from codedna_memory.review_jobs import create_review_job
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput, ReviewRequest
 from codedna_memory.review_service import ReviewService, decision_applies_to_path, serialize_review, validate_candidate
 
@@ -118,6 +119,29 @@ def test_baseline_review_persists_validated_finding(tmp_path: Path):
     assert timings["query"] == 0
     assert set(timings) == {"query", "recall", "validation", "generation"}
     assert payload["findings"][0]["evidence_ids"] == []
+
+
+def test_review_does_not_block_job_updates_during_generation(tmp_path: Path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'concurrent-review.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job_id = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False).id
+
+    class ConcurrentModel(FakeModel):
+        def generate(self, parsed, evidence):
+            with sessions() as other:
+                other.connection().exec_driver_sql("PRAGMA busy_timeout=0")
+                job = other.get(ReviewJob, job_id)
+                job.stage = "reviewing_diff"
+                other.commit()
+            return super().generate(parsed, evidence)
+
+    with sessions() as session:
+        run = ReviewService(session, ConcurrentModel()).run(pr_id=CANDIDATE_PR_ID, memory_client=None)
+        assert run.status == "complete"
+        assert session.get(ReviewJob, job_id).stage == "reviewing_diff"
 
 
 def test_http_contract_lists_fixture_and_runs_baseline(tmp_path: Path):

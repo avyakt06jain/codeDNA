@@ -251,3 +251,5 @@ Memory Lab identity guardrails reject missing or blank matching identifiers. Fur
 
 For every meaningful increment: inspect the diff, run relevant checks, update `ROADMAP.md` and `PROGRESS.md`, commit atomically, and push. Mark tests `NOT RUN` when they were not executed. Update `ARCHITECTURE.md` when contracts or deployment decisions change. Create `README.md` only after its commands have been run successfully.
 
+
+- Reviews defer SQLite writes until provider work completes; regression tests cover concurrent job updates and policy changes during generation. Live provider verification was not run.

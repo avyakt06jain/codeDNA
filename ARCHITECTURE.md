@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Reviews defer their first database write until remote recall and generation finish. Before accepting citations, the engine refreshes decision authority, status, repository and prompt text inside the write transaction.
+
 > If a worker cannot claim a job, it attempts to mark the job failed only while it remains queued. A running job owned by another worker is preserved.
 
 > Workers claim queued jobs with a conditional database update before starting provider work. Duplicate execution attempts cannot claim an already running job.

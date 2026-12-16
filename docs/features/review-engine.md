@@ -1,5 +1,7 @@
 # Review Engine
 
+Remote recall and generation precede the review's first database write. Before persisting findings, the engine refreshes decision status, authority, repository and prompt text. Changed decisions are removed from validated evidence and their citations are rejected. This keeps SQLite write transactions short while protecting the policy boundary.
+
 The synchronous review endpoint returns HTTP 503 when a requested memory client is unavailable, without creating a review run. Explicit baseline requests remain available independently.
 
 The engine filters recalled decisions by their explicit `scope.paths` globs and validates each citation against the finding's file. Missing or malformed path scopes fail closed. Operation applicability remains a model judgment.

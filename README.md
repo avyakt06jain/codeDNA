@@ -1,5 +1,7 @@
 # CodeDNA
 
+Reviews write results after provider calls, allowing other jobs to update their status during generation. Decisions changed during generation are excluded from citations.
+
 **Engineering memory for better code.**
 
 CodeDNA is a repository-aware AI code reviewer that catches changes which compile and work but violate the team’s current architectural decisions. It retains confirmed engineering experience in Hindsight, validates current authority in SQLite, and produces line-linked findings with source provenance.
