@@ -45,7 +45,7 @@ def boot_hindsight_server() -> tuple[Any, Any]:
 def retain_outstanding_documents(session: Session, client: Any) -> None:
     documents = session.scalars(
         select(MemoryDocument).where(
-            MemoryDocument.ingestion_status.in_(("pending", "failed"))
+            MemoryDocument.ingestion_status.in_(("pending", "processing", "failed"))
         )
     ).all()
     for document in documents:
@@ -57,6 +57,9 @@ def retain_outstanding_documents(session: Session, client: Any) -> None:
                 repository.slug, document.decision_id
             )
         except Exception:
+            # A failed database operation can leave the session unusable for the
+            # remaining documents. Retention uses stable document IDs on retry.
+            session.rollback()
             continue
 
 

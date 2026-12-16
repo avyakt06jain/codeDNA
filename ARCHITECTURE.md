@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Startup retries pending, failed and interrupted `processing` memory documents using their stable document IDs. A failed transaction is rolled back before attempting the next document.
+
 > The Gemini adapter requires an explicit structured `findings` array. Missing or malformed responses fail the review with `review_model_invalid_response`; an explicit empty array remains valid.
 
 > Supersession serializes the SQLite policy check and mutation with `BEGIN IMMEDIATE`. A competing transition receives HTTP 409 after the first commits. Retention remains outside the policy transaction.

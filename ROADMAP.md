@@ -257,3 +257,5 @@ For every meaningful increment: inspect the diff, run relevant checks, update `R
 - SQLite supersession serializes policy checks and mutation. Concurrent transitions have one winner and return HTTP 409 for the conflicting request. Verified with local concurrency and API contract tests.
 
 - Require an explicit structured findings array from the review model. Missing or malformed responses fail the job; local contract tests cover empty and invalid responses. Live provider behavior remains unverified for this change.
+
+- Startup retries interrupted `processing` document retention with stable IDs and rolls back failed transactions before continuing. Local tests cover recovery and ready-document exclusion.

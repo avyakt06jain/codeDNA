@@ -1,0 +1,61 @@
+from codedna_memory.constants import ANALYTICS_DOCUMENT_ID, BILLING_DOCUMENT_ID, DOCUMENT_ID
+from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
+from codedna_memory.hindsight_runtime import retain_outstanding_documents
+from codedna_memory.hindsight_service import HindsightMemoryService
+from codedna_memory.models import MemoryDocument
+
+
+def test_startup_retries_interrupted_retains_without_reprocessing_ready_documents(tmp_path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'retention.sqlite3'}")
+    initialize_schema(engine)
+    with session_factory(engine)() as session:
+        seed_synthetic_provenance(session)
+        session.get(MemoryDocument, DOCUMENT_ID).ingestion_status = "processing"
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        session.get(MemoryDocument, BILLING_DOCUMENT_ID).ingestion_status = "failed"
+        session.commit()
+
+        class Client:
+            calls = []
+
+            def retain(self, **kwargs):
+                self.calls.append(kwargs["document_id"])
+                if kwargs["document_id"] == BILLING_DOCUMENT_ID:
+                    raise RuntimeError("private provider error")
+                return object()
+
+        client = Client()
+        retain_outstanding_documents(session, client)
+        assert set(client.calls) == {DOCUMENT_ID, BILLING_DOCUMENT_ID}
+        assert session.get(MemoryDocument, DOCUMENT_ID).ingestion_status == "ready"
+        assert session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status == "ready"
+        failed = session.get(MemoryDocument, BILLING_DOCUMENT_ID)
+        assert failed.ingestion_status == "failed"
+        assert failed.last_error == "hindsight_retain_failed"
+
+
+def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeypatch):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'rollback.sqlite3'}")
+    initialize_schema(engine)
+    with session_factory(engine)() as session:
+        seed_synthetic_provenance(session)
+        original = HindsightMemoryService.retain_decision
+        calls = []
+
+        def fail_first(service, repository_slug, decision_id):
+            calls.append(decision_id)
+            if len(calls) == 1:
+                session.add(MemoryDocument(
+                    document_id="invalid-document", repository_id="missing-repository",
+                    decision_id=decision_id, bank_id="test-bank", ingestion_status="pending",
+                ))
+                session.flush()
+            return original(service, repository_slug, decision_id)
+
+        monkeypatch.setattr(HindsightMemoryService, "retain_decision", fail_first)
+        client = type("Client", (), {"retain": lambda self, **kwargs: object()})()
+        retain_outstanding_documents(session, client)
+        assert len(calls) == 3
+        assert session.get(MemoryDocument, "invalid-document") is None
+        assert session.get(MemoryDocument, DOCUMENT_ID) is not None
+        assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 2

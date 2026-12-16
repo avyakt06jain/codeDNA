@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-16: Startup retries interrupted document retention and rolls back failed database transactions before continuing.
+
 - 2026-12-16: Missing or malformed structured model responses fail explicitly; an explicit empty findings array remains valid.
 
 - 2026-12-16: SQLite supersession serializes policy checks and mutations, with HTTP 409 for conflicting transitions.
@@ -1589,4 +1591,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-16 — Reject missing model output
 - Require an explicit findings array from Gemini. Invalid or absent responses fail background jobs with a safe code and synchronous requests with HTTP 503.
 - Checks: backend pytest 89 passed; frontend Vitest 325 passed; frontend build passed. No provider calls were made.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-16 — Recover interrupted retention
+- Retry documents left in `processing` on startup using their stable IDs. Roll back failed transactions before processing subsequent documents.
+- Checks: backend pytest 91 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.

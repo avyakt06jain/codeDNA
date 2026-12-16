@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+Startup retries pending, failed and interrupted processing documents by stable ID. A provider may have received an interrupted request already, so a retry can repeat extraction. Ready documents are skipped.
+
 SQLite serializes the predecessor check and policy mutation. A competing supersession receives HTTP 409 when the predecessor is no longer active or the replacement already exists. Retention runs after the policy commit.
 
 Supersession requires a nonempty list of relative POSIX path globs in `scope.paths`. Blank, absolute, traversal, and backslash paths are rejected before the old decision changes.
