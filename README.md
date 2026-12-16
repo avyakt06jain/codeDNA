@@ -1,5 +1,7 @@
 # CodeDNA
 
+Diff validation checks both header paths and rejects unsafe paths, including Windows drive paths.
+
 Memory Lab checks citations on each team finding before reporting a grounded result.
 
 Hindsight startup retries interrupted document retention using the same document ID. Ready documents are skipped.

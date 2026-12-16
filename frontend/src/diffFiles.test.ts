@@ -28,4 +28,10 @@ describe("splitDiff", () => {
     expect(isValidUnifiedDiff("Binary files a/image.png and b/image.png differ\n")).toBe(false);
     expect(isValidUnifiedDiff("--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +0,0 @@\n-old\n")).toBe(false);
   });
+
+  it("rejects Windows drive paths on either side", () => {
+    for (const [source, target] of [["a/C:/secret", "b/src/a.ts"], ["a/src/a.ts", "b/C:/secret"]]) {
+      expect(isValidUnifiedDiff(`--- ${source}\n+++ ${target}\n@@ -1 +1 @@\n-old\n+new\n`)).toBe(false);
+    }
+  });
 });

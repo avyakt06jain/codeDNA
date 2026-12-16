@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Diff parsing validates both old and new header paths, rejecting traversal, absolute and Windows drive paths. `/dev/null` remains valid for file creation or deletion.
+
 > The Memory Lab grounded-finding guardrail requires every team finding to carry citations, with all cited IDs in the validated evidence set.
 
 > Startup retries pending, failed and interrupted `processing` memory documents using their stable document IDs. A failed transaction is rolled back before attempting the next document.

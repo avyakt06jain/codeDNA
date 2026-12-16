@@ -92,6 +92,21 @@ def test_diff_parser_rejects_path_traversal():
         raise AssertionError("unsafe path was accepted")
 
 
+@pytest.mark.parametrize("unsafe", ["a/../../secret", "a/C:/secret", "C:/secret", "a/~user/file", "a//absolute"])
+@pytest.mark.parametrize("unsafe_side", ["source", "target"])
+def test_diff_parser_validates_both_header_paths(unsafe, unsafe_side):
+    source = unsafe if unsafe_side == "source" else "a/src/safe.ts"
+    target = unsafe if unsafe_side == "target" else "b/src/safe.ts"
+    diff = f"--- {source}\n+++ {target}\n@@ -1 +1 @@\n-old\n+new\n"
+    with pytest.raises(DiffValidationError, match="^unsafe_diff_path$"):
+        parse_unified_diff(diff)
+
+
+def test_diff_parser_accepts_new_file_null_source():
+    parsed = parse_unified_diff("--- /dev/null\n+++ b/src/new.ts\n@@ -0,0 +1 @@\n+new\n")
+    assert parsed.files == ("src/new.ts",)
+
+
 def test_finding_validation_rejects_invalid_line_and_fabricated_evidence():
     parsed = parsed_candidate_diff()
     assert validate_candidate(candidate(new_line=17), parsed=parsed, allowed_decision_ids={"DEC-0042"}) == "invalid_file_or_new_line"

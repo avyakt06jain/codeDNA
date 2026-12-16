@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import PurePosixPath, PureWindowsPath
 
 from unidiff import PatchSet, UnidiffParseError
 
@@ -41,7 +41,9 @@ class ParsedDiff:
 def _safe_path(path: str) -> str:
     normalized = path.replace("\\", "/")
     pure = PurePosixPath(normalized)
-    if pure.is_absolute() or ".." in pure.parts or normalized.startswith(("/", "~")):
+    if (not normalized or any(ord(char) < 32 for char in normalized)
+        or pure.is_absolute() or PureWindowsPath(normalized).drive
+        or ".." in pure.parts or normalized.startswith(("/", "~"))):
         raise DiffValidationError("unsafe_diff_path")
     return normalized
 
@@ -63,6 +65,13 @@ def parse_unified_diff(diff_text: str) -> ParsedDiff:
     files: list[str] = []
     added: list[ChangedLine] = []
     for changed_file in patch:
+        for header in (changed_file.source_file, changed_file.target_file):
+            if header == "/dev/null":
+                continue
+            normalized = header.replace("\\", "/")
+            if normalized.startswith(("a/", "b/")):
+                normalized = normalized[2:]
+            _safe_path(normalized)
         path = _safe_path(changed_file.path)
         files.append(path)
         for hunk in changed_file:

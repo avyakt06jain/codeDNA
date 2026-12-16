@@ -14,7 +14,8 @@ function normalizedPath(header: string): string | null {
   if (!value) return null;
   const path = value.replace(/^[ab]\//, "").replaceAll("\\", "/");
   const parts = path.split("/");
-  return path.startsWith("/") || path.startsWith("~") || parts.includes("..") ? null : path;
+  return !path || /[\u0000-\u001f]/.test(path) || /^[a-z]:/i.test(path)
+    || path.startsWith("/") || path.startsWith("~") || parts.includes("..") ? null : path;
 }
 
 function validFileSection(section: string): boolean {

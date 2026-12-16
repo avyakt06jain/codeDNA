@@ -261,3 +261,5 @@ For every meaningful increment: inspect the diff, run relevant checks, update `R
 - Startup retries interrupted `processing` document retention with stable IDs and rolls back failed transactions before continuing. Local tests cover recovery and ready-document exclusion.
 
 - Memory Lab requires each team finding to have citations and checks all cited IDs against validated evidence. Local tests cover cross-finding citation borrowing.
+
+- Validate both diff header paths, including Windows drive and traversal cases. Browser and backend regression tests cover unsafe paths and new-file handling.

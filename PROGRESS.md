@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Diff validation checks both header paths and rejects Windows drive paths.
+
 - 2026-12-17: Memory Lab requires citations on each team finding for the grounded-finding guardrail.
 
 - 2026-12-16: Startup retries interrupted document retention and rolls back failed database transactions before continuing.
@@ -1603,4 +1605,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-17 — Ground citations per finding
 - Require every team finding to cite evidence for the grounded-finding guardrail. Align the browser's independent check with the evaluator.
 - Checks: backend pytest 93 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-17 — Validate both diff paths
+- Reject unsafe old and new header paths, including Windows drive paths. Preserve `/dev/null` for new files.
+- Checks: backend pytest 104 passed; frontend Vitest 326 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.
