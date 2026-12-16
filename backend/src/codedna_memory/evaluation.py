@@ -39,7 +39,7 @@ def evaluate_comparison(
         "same_model": matching_identity("provider", "model"),
         "memory_retrieved_validated_source": bool(validated),
         "memory_produced_grounded_team_finding": bool(memory_team_findings)
-        and bool(memory_citations)
+        and all(bool(finding.get("evidence_ids")) for finding in memory_team_findings)
         and memory_citations.issubset(validated_ids),
         "baseline_has_no_memory_citations": not baseline_citations,
         "baseline_has_no_team_policy_finding": not baseline_team_findings,

@@ -73,6 +73,17 @@ def test_memory_lab_rejects_baseline_contamination():
     assert result["checks"]["baseline_has_no_memory_citations"] is False
 
 
+@pytest.mark.parametrize("other_category", ["general", "team_convention"])
+def test_grounded_guardrail_requires_citations_on_each_team_finding(other_category):
+    memory = review("memory", findings=[
+        {"category": "team_convention", "evidence_ids": []},
+        {"category": other_category, "evidence_ids": ["DEC-0103"]},
+    ], validated=[{"decision_id": "DEC-0103"}])
+    result = evaluate_comparison(memory, review("baseline", findings=[]))
+    assert result["checks"]["memory_produced_grounded_team_finding"] is False
+    assert result["passed"] is False
+
+
 @pytest.mark.parametrize(
     ("field", "check"),
     [("pr_id", "same_candidate"), ("provider", "same_model"), ("model", "same_model")],

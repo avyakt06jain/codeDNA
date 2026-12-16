@@ -259,3 +259,5 @@ For every meaningful increment: inspect the diff, run relevant checks, update `R
 - Require an explicit structured findings array from the review model. Missing or malformed responses fail the job; local contract tests cover empty and invalid responses. Live provider behavior remains unverified for this change.
 
 - Startup retries interrupted `processing` document retention with stable IDs and rolls back failed transactions before continuing. Local tests cover recovery and ready-document exclusion.
+
+- Memory Lab requires each team finding to have citations and checks all cited IDs against validated evidence. Local tests cover cross-finding citation borrowing.

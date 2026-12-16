@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Memory Lab requires citations on each team finding for the grounded-finding guardrail.
+
 - 2026-12-16: Startup retries interrupted document retention and rolls back failed database transactions before continuing.
 
 - 2026-12-16: Missing or malformed structured model responses fail explicitly; an explicit empty findings array remains valid.
@@ -1596,4 +1598,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-16 — Recover interrupted retention
 - Retry documents left in `processing` on startup using their stable IDs. Roll back failed transactions before processing subsequent documents.
 - Checks: backend pytest 91 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-17 — Ground citations per finding
+- Require every team finding to cite evidence for the grounded-finding guardrail. Align the browser's independent check with the evaluator.
+- Checks: backend pytest 93 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.

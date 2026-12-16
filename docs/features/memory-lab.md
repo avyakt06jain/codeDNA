@@ -1,5 +1,7 @@
 # Memory Lab
 
+The grounded-finding guardrail requires citations on each team finding and validates all cited IDs against retrieved evidence. An uncited team finding cannot borrow another finding's citations.
+
 The comparison job records each completed branch as it finishes. A failed baseline leaves the memory run linked to the failed job; the comparison is not presented as complete.
 
 The third synthetic case uses Billing Service PR #14 as history and PR #38 as the held-out invoice preview. Its decision and bank are isolated from Acme and Analytics. The candidate and recall query omit the historical rule and source identifiers. Offline tests verify provenance isolation; live Hindsight/Gemini verification remains pending.

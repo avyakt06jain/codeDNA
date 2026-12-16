@@ -694,7 +694,7 @@ export function normalizeComparison(raw: unknown, expectedPrId?: string): Compar
   const expectedContentChecks = {
     memory_retrieved_validated_source: validatedEvidence.length > 0,
     memory_produced_grounded_team_finding: memoryTeamFindings.length > 0
-      && memoryCitations.size > 0
+      && memoryTeamFindings.every((finding) => finding.evidence_ids.length > 0)
       && [...memoryCitations].every((decisionId) => validatedDecisionIds.has(decisionId)),
     baseline_has_no_memory_citations: baselineCitations.size === 0,
     baseline_has_no_team_policy_finding: baselineTeamFindings.length === 0,
