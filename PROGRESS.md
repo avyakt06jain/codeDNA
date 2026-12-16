@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-16: Comparison jobs persist the memory run link before starting the baseline, preserving diagnostics on partial failure. Verification recorded in the session log.
+
 - 2026-12-16: Synchronous memory reviews fail closed when the memory client is unavailable. Verification recorded in the session log.
 
 - 2026-12-15: Supersession rejects invalid path scopes before changing active policy. Verification recorded in the session log.
@@ -1547,4 +1549,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-16 — Synchronous memory review boundary
 - Reject unavailable memory clients with HTTP 503 before creating a review run.
 - Checks: backend pytest 72 passed; frontend Vitest 325 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-16 — Partial comparison diagnostics
+- Persist the completed memory run link before starting the baseline. A failed comparison retains that link and remains failed.
+- Checks: backend pytest 73 passed; frontend Vitest 325 passed; frontend build passed. Test doubles only, no provider calls.
 - Next: continue the reliability and evaluation roadmap.

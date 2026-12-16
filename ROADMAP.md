@@ -225,6 +225,8 @@
 
 ## Documentation and version-control policy
 
+Comparison jobs now retain the completed memory run link if the baseline fails.
+
 Synchronous memory reviews now reject an unavailable client without creating a baseline run.
 
 Supersession validates path scopes before changing active policy state.

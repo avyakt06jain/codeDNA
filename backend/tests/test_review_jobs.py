@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -195,6 +196,46 @@ def test_memory_jobs_fail_closed_without_a_client(tmp_path: Path, kind, factory)
         assert stored.status == stored.stage == "failed"
         assert stored.error_code == "hindsight_unavailable"
         assert session.scalars(select(ReviewRun)).all() == []
+
+
+def test_comparison_keeps_completed_memory_run_when_baseline_fails(tmp_path: Path):
+    class FailingBaselineModel:
+        provider = "test"
+        model_name = "partial-comparison-test"
+
+        def __init__(self):
+            self.calls = 0
+
+        def generate(self, parsed, evidence):
+            self.calls += 1
+            if self.calls == 2:
+                raise RuntimeError("test baseline failure")
+            return ReviewModelOutput(findings=[])
+
+    class EmptyRecallClient:
+        def recall(self, **kwargs):
+            return SimpleNamespace(results=[], chunks={})
+
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'partial-comparison.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=True, kind="comparison")
+        job_id = job.id
+
+    execute_review_job(
+        sessions, job_id=job_id, model_factory=FailingBaselineModel,
+        memory_client_factory=lambda: nullcontext(EmptyRecallClient()),
+    )
+    with sessions() as session:
+        stored = session.get(ReviewJob, job_id)
+        assert stored.status == "failed"
+        assert stored.error_code == "review_service_unavailable"
+        assert stored.review_run_id is not None
+        assert session.get(ReviewRun, stored.review_run_id).mode == "memory"
+        assert stored.baseline_run_id is None
+        assert len(session.scalars(select(ReviewRun)).all()) == 1
 
 
 def test_restart_reconciliation_fails_only_nonterminal_jobs(tmp_path: Path):

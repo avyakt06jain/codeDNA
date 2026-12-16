@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Comparison jobs persist the completed memory run ID before starting the baseline. A later failure retains the link for diagnostics while the job remains failed.
+
 > Synchronous memory reviews return HTTP 503 if the memory client is unavailable. They never persist a baseline in place of the requested memory run.
 
 > Supersession requires a nonempty list of relative decision path globs before changing policy state. Invalid scopes are rejected with `invalid_decision_scope`.

@@ -216,13 +216,15 @@ def execute_review_job(
                     memory_run = ReviewService(session, model).run(
                         pr_id=job.pr_id, memory_client=client
                     )
+                    job.review_run_id = memory_run.id
+                    job.updated_at = utc_now()
+                    session.commit()
                 job.stage = "reviewing_baseline"
                 job.updated_at = utc_now()
                 session.commit()
                 baseline_run = ReviewService(session, model).run(
                     pr_id=job.pr_id, memory_client=None
                 )
-                job.review_run_id = memory_run.id
                 job.baseline_run_id = baseline_run.id
             else:
                 memory_context = (

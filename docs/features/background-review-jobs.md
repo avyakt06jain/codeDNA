@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Comparison jobs record the memory run ID before starting the baseline. If the baseline fails, the job remains failed and retains the completed run link for diagnostics.
+
 An active review is reused only for the same memory mode. A request for the opposite mode receives HTTP 409 and schedules no task; wait for the active review to finish before requesting the other mode.
 
 Job failures persist only allowlisted application error codes. Other exceptions become `review_service_unavailable` so provider messages and input values cannot appear in job status.
