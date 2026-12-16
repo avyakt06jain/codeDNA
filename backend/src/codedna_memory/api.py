@@ -25,7 +25,7 @@ from .hindsight_runtime import get_runtime, shared_memory_client
 from .hindsight_service import MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
 from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
-from .review_model import GeminiReviewModel, ReviewModel
+from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
 from .review_service import ReviewService, serialize_review
@@ -420,6 +420,8 @@ def create_app(
                 else:
                     run = ReviewService(session, model).run(pr_id=pr_id, memory_client=None)
                 return ReviewCreated(run_id=run.id, status=run.status, mode=run.mode)
+        except ReviewModelResponseError:
+            raise HTTPException(503, "review_model_invalid_response") from None
         except ValueError as exc:
             if str(exc) == "hindsight_unavailable":
                 raise HTTPException(503, "hindsight_unavailable") from None

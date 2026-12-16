@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .models import PullRequest, Repository, ReviewJob
-from .review_model import ReviewModel
+from .review_model import ReviewModel, ReviewModelResponseError
 from .review_service import ReviewService
 
 logger = logging.getLogger(__name__)
@@ -281,7 +281,10 @@ def execute_review_job(
                 job.status = "failed"
                 job.stage = "failed"
                 code = str(exc) if isinstance(exc, ValueError) else ""
-                job.error_code = code if code in PUBLIC_REVIEW_ERRORS else "review_service_unavailable"
+                job.error_code = (
+                    "review_model_invalid_response" if isinstance(exc, ReviewModelResponseError)
+                    else code if code in PUBLIC_REVIEW_ERRORS else "review_service_unavailable"
+                )
                 job.updated_at = utc_now()
                 session.commit()
     finally:

@@ -18,7 +18,7 @@ class CandidateFinding(BaseModel):
 
 
 class ReviewModelOutput(BaseModel):
-    findings: list[CandidateFinding] = Field(default_factory=list, max_length=10)
+    findings: list[CandidateFinding] = Field(max_length=10)
 
 
 class ReviewRequest(BaseModel):

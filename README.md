@@ -1,5 +1,7 @@
 # CodeDNA
 
+An absent or malformed model response fails the review. A completed review with no findings requires an explicit empty findings array from the model.
+
 Concurrent supersession attempts leave one winning policy transition. A conflicting request receives HTTP 409.
 
 Reviews write results after provider calls, allowing other jobs to update their status during generation. Decisions changed during generation are excluded from citations.

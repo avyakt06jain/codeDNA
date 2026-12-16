@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> The Gemini adapter requires an explicit structured `findings` array. Missing or malformed responses fail the review with `review_model_invalid_response`; an explicit empty array remains valid.
+
 > Supersession serializes the SQLite policy check and mutation with `BEGIN IMMEDIATE`. A competing transition receives HTTP 409 after the first commits. Retention remains outside the policy transaction.
 
 > Reviews defer their first database write until remote recall and generation finish. Before accepting citations, the engine refreshes decision authority, status, repository and prompt text inside the write transaction.

@@ -33,6 +33,10 @@ class ReviewModel(Protocol):
     ) -> ReviewModelOutput: ...
 
 
+class ReviewModelResponseError(RuntimeError):
+    """The provider did not return a valid structured review."""
+
+
 class GeminiReviewModel:
     provider = "gemini"
 
@@ -71,12 +75,15 @@ class GeminiReviewModel:
                     raise
                 time.sleep(2**attempt)
         if response is None:
-            raise RuntimeError("review_model_no_response")
-        if response.parsed is not None:
-            return ReviewModelOutput.model_validate(response.parsed)
-        if not response.text:
-            return ReviewModelOutput()
-        return ReviewModelOutput.model_validate_json(response.text)
+            raise ReviewModelResponseError("review_model_invalid_response")
+        try:
+            if response.parsed is not None:
+                return ReviewModelOutput.model_validate(response.parsed)
+            if response.text and response.text.strip():
+                return ReviewModelOutput.model_validate_json(response.text)
+        except ValueError:
+            raise ReviewModelResponseError("review_model_invalid_response") from None
+        raise ReviewModelResponseError("review_model_invalid_response")
 
     def close(self) -> None:
         self._client.close()

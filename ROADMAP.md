@@ -255,3 +255,5 @@ For every meaningful increment: inspect the diff, run relevant checks, update `R
 - Reviews defer SQLite writes until provider work completes; regression tests cover concurrent job updates and policy changes during generation. Live provider verification was not run.
 
 - SQLite supersession serializes policy checks and mutation. Concurrent transitions have one winner and return HTTP 409 for the conflicting request. Verified with local concurrency and API contract tests.
+
+- Require an explicit structured findings array from the review model. Missing or malformed responses fail the job; local contract tests cover empty and invalid responses. Live provider behavior remains unverified for this change.
