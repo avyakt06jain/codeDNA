@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Workers claim queued jobs with a conditional database update before starting provider work. Duplicate execution attempts cannot claim an already running job.
+
 > Comparison jobs persist the completed memory run ID before starting the baseline. A later failure retains the link for diagnostics while the job remains failed.
 
 > Synchronous memory reviews return HTTP 503 if the memory client is unavailable. They never persist a baseline in place of the requested memory run.

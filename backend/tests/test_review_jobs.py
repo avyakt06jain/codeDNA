@@ -1,11 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+from threading import Barrier, local
 from types import SimpleNamespace
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import CANDIDATE_PR_ID
@@ -149,6 +150,46 @@ def test_background_job_persists_progress_and_result(tmp_path: Path):
         assert stored.stage == "complete"
         assert stored.review_run_id is not None
         assert stored.error_code is None
+
+
+def test_concurrent_execution_claims_one_queued_job(tmp_path: Path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'execute-once.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job_id = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False).id
+
+    barrier = Barrier(2, timeout=10)
+    thread_state = local()
+    model_starts = []
+
+    def synchronize_initial_reads(_connection, _cursor, statement, _params, _context, _many):
+        if (statement.lstrip().upper().startswith("SELECT") and "FROM review_jobs" in statement
+                and not getattr(thread_state, "seen", False)):
+            thread_state.seen = True
+            barrier.wait()
+
+    def model_factory():
+        model_starts.append(True)
+        return JobModel()
+
+    event.listen(engine, "after_cursor_execute", synchronize_initial_reads)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            futures = [workers.submit(
+                execute_review_job, sessions, job_id=job_id, model_factory=model_factory,
+                memory_client_factory=None,
+            ) for _ in range(2)]
+            for future in futures:
+                future.result(timeout=20)
+    finally:
+        event.remove(engine, "after_cursor_execute", synchronize_initial_reads)
+
+    with sessions() as session:
+        assert session.get(ReviewJob, job_id).status == "complete"
+        assert len(session.scalars(select(ReviewRun)).all()) == 1
+    assert len(model_starts) == 1
 
 
 @pytest.mark.parametrize("error", [

@@ -1,17 +1,20 @@
 from __future__ import annotations
 
+import logging
 import uuid
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .models import PullRequest, Repository, ReviewJob
 from .review_model import ReviewModel
 from .review_service import ReviewService
+
+logger = logging.getLogger(__name__)
 
 
 PUBLIC_REVIEW_ERRORS = frozenset({
@@ -187,20 +190,30 @@ def execute_review_job(
     memory_client_factory: Callable[[], Any] | None,
 ) -> None:
     model: ReviewModel | None = None
+    owns_job = False
     try:
         with sessions() as session:
             job = session.get(ReviewJob, job_id)
             if job is None or job.status != "queued":
                 return
-            job.status = "running"
             comparison = job.kind == "comparison"
-            job.stage = (
+            stage = (
                 "starting_hindsight"
                 if comparison or job.memory_enabled
                 else "reviewing_diff"
             )
-            job.updated_at = utc_now()
+            claimed = session.execute(
+                update(ReviewJob)
+                .where(ReviewJob.id == job_id, ReviewJob.status == "queued")
+                .values(status="running", stage=stage, updated_at=utc_now())
+                .execution_options(synchronize_session=False)
+            )
+            if claimed.rowcount != 1:
+                session.rollback()
+                return
             session.commit()
+            owns_job = True
+            session.refresh(job)
 
             if (comparison or job.memory_enabled) and memory_client_factory is None:
                 raise ValueError("hindsight_unavailable")
@@ -249,6 +262,9 @@ def execute_review_job(
             job.updated_at = utc_now()
             session.commit()
     except Exception as exc:
+        if not owns_job:
+            logger.warning("Review job claim failed for %s", job_id)
+            return
         with sessions() as session:
             job = session.get(ReviewJob, job_id)
             if job is not None:

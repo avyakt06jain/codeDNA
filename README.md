@@ -208,6 +208,8 @@ The guarded reset is available only for designated synthetic state:
 
 ## Current limits
 
+Background workers claim queued jobs before provider work. Duplicate execution attempts leave the claimed job alone.
+
 Failed comparisons can retain a completed memory run for diagnostics. Only completed paired jobs are shown as comparison results.
 
 Synchronous memory reviews fail with HTTP 503 when Hindsight is unavailable. Baseline reviews must be requested explicitly.

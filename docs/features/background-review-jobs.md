@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Execution also claims the queued job with a conditional update. Only the worker that changes it to running may start provider work. A failed claim cannot overwrite another worker's job state.
+
 Comparison jobs record the memory run ID before starting the baseline. If the baseline fails, the job remains failed and retains the completed run link for diagnostics.
 
 An active review is reused only for the same memory mode. A request for the opposite mode receives HTTP 409 and schedules no task; wait for the active review to finish before requesting the other mode.
