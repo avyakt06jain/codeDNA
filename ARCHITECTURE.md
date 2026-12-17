@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Retention checks the decision, document, source PR, and bank against the requested repository before calling Hindsight. Mismatches leave the document unchanged.
+
 > Recall retains the first provenance-valid fact per decision. Later valid facts for that decision remain in the raw trace and are marked `duplicate_decision`, keeping review prompts and source counts unique.
 
 > Synchronous and background reviews isolate model cleanup failures from review outcomes. Cleanup failures are logged without provider exception text.

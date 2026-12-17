@@ -89,11 +89,17 @@ class HindsightMemoryService:
         )
         if decision is None or document is None:
             raise ValueError("demo_provenance_not_seeded")
-        if decision.repository_id != repository.id or document.repository_id != repository.id:
+        if (
+            decision.repository_id != repository.id
+            or document.repository_id != repository.id
+            or document.bank_id != repository.hindsight_bank_id
+        ):
             raise ValueError("demo_provenance_repository_mismatch")
         source_pr = self._session.get(PullRequest, decision.source_pr_id)
         if source_pr is None:
             raise ValueError("source_pr_not_found")
+        if source_pr.repository_id != repository.id:
+            raise ValueError("demo_provenance_repository_mismatch")
 
         document.ingestion_status = "processing"
         document.last_error = None

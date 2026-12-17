@@ -1,5 +1,7 @@
 # Review Engine
 
+Before retention, the decision, source PR, document, and bank must all belong to the requested repository. Mismatches fail before any provider call.
+
 Recall keeps the first valid fact for each decision. Later valid facts for that decision are recorded as `duplicate_decision` in the rejection trace.
 
 Model cleanup is best effort. A cleanup exception is logged without its message and preserves the review outcome.

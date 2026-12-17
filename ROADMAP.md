@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Retention now rejects cross-repository source PRs and mismatched document banks before provider calls. Local tests cover both cases.
+
 > Recall deduplicates validated decisions while preserving raw results and rejection diagnostics. Local provenance tests cover the ordering.
 
 > Review model cleanup cannot override a completed or failed review. Local tests cover synchronous and background execution.

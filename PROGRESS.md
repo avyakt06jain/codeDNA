@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Retention rejects mismatched source repositories and document banks before provider calls.
+
 - 2026-12-17: Recall deduplicates validated decisions while preserving raw retrieval diagnostics.
 
 - 2026-12-17: Review model cleanup failures preserve synchronous and background outcomes.
@@ -1668,3 +1670,8 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-17 — Deduplicate recalled decisions
 - Keep the first provenance-valid fact per decision. Preserve later facts in the raw trace with a duplicate rejection reason.
 - Backend pytest passed 115 tests using local doubles. Frontend Vitest passed 326 tests and the production build passed. Live provider behavior remains unverified.
+
+### 2026-12-17 — Validate retention provenance
+- Reject a source PR from another repository or a document bank that differs from the repository mapping before retention.
+- Backend pytest passed 117 tests, including both mismatch cases with a local client double. Live provider verification was not run.
+- Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.

@@ -1,5 +1,7 @@
 # CodeDNA
 
+Retention validates repository and bank provenance before sending a decision to Hindsight.
+
 Recall displays each validated decision once. Duplicate facts remain visible in retrieval diagnostics.
 
 Model cleanup failures are logged safely and do not replace the review result.

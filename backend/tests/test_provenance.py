@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from codedna_memory.constants import ACME_REPOSITORY_SLUG, DOCUMENT_ID
+from codedna_memory.constants import ACME_REPOSITORY_SLUG, ANALYTICS_BANK_ID, ANALYTICS_PR_ID, DOCUMENT_ID
 from codedna_memory.database import (
     create_database_engine,
     initialize_schema,
@@ -81,6 +81,29 @@ def test_recall_keeps_first_valid_fact_per_decision(seeded_session):
     ]
     assert len(result["raw_results"]) == 3
     assert result["duplicate_document_results"] == 2
+
+
+@pytest.mark.parametrize("mismatch", ["source", "bank"])
+def test_retention_rejects_cross_repository_provenance(seeded_session, mismatch):
+    document = seeded_session.get(MemoryDocument, DOCUMENT_ID)
+    decision = seeded_session.get(Decision, "DEC-0042")
+    if mismatch == "source":
+        decision.source_pr_id = ANALYTICS_PR_ID
+    else:
+        document.bank_id = ANALYTICS_BANK_ID
+    seeded_session.commit()
+
+    class Client:
+        calls = 0
+
+        def retain(self, **kwargs):
+            self.calls += 1
+
+    client = Client()
+    with pytest.raises(ValueError, match="^demo_provenance_repository_mismatch$"):
+        HindsightMemoryService(seeded_session, client).retain_decision(ACME_REPOSITORY_SLUG, decision.id)
+    assert client.calls == 0
+    assert document.ingestion_status == "ready"
 
 
 @pytest.mark.parametrize("error", [ValueError("private credential"), RuntimeError("private credential")])
