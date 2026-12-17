@@ -180,7 +180,9 @@ class ReviewService:
             )
             self._session.add(finding)
             self._session.flush()
-            for decision_id in candidate.evidence_ids:
+            # A model may repeat a valid citation. Persist each relationship
+            # once because finding/decision is the composite primary key.
+            for decision_id in dict.fromkeys(candidate.evidence_ids):
                 self._session.add(
                     FindingEvidence(
                         finding_id=finding.id,

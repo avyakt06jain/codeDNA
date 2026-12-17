@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Repeated valid model citations are stored once per finding.
+
 - 2026-12-17: Hindsight startup attempts to stop the server if client construction fails.
 
 - 2026-12-17: Added the isolated Warehouse Service held-out stock allocation case. Offline tests pass; live Hindsight/Gemini verification remains pending.
@@ -1649,3 +1651,8 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Backend lifecycle tests use local doubles. Full backend pytest passed 110 tests. Live provider verification was not run.
 - Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 - Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-17 — Normalize repeated review citations
+- Persist each validated decision once per finding when model output repeats an ID. The existing allowlist still rejects unknown IDs.
+- Backend pytest passed 111 tests, including a local memory/model-double regression. Live provider verification was not run.
+- Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.

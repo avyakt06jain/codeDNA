@@ -179,6 +179,27 @@ class AnalyticsRecallClient:
         )
 
 
+def test_review_persists_repeated_valid_citations_once(tmp_path):
+    class RepeatedCitationModel(AnalyticsEvaluationModel):
+        def generate(self, parsed, evidence):
+            output = super().generate(parsed, evidence)
+            output.findings[0].evidence_ids.append(ANALYTICS_DECISION_ID)
+            return output
+
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'repeated-citation.sqlite3'}")
+    initialize_schema(engine)
+    with session_factory(engine)() as session:
+        seed_synthetic_provenance(session)
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        session.commit()
+        run = ReviewService(session, RepeatedCitationModel()).run(
+            pr_id=ANALYTICS_CANDIDATE_PR_ID, memory_client=AnalyticsRecallClient()
+        )
+        result = serialize_review(session, run)
+        assert result["status"] == "complete"
+        assert result["findings"][0]["evidence_ids"] == [ANALYTICS_DECISION_ID]
+
+
 def test_second_held_out_case_is_grounded_and_uncontaminated(tmp_path):
     parsed = parse_unified_diff(ANALYTICS_CANDIDATE_PR_DIFF)
     query = build_memory_query(parsed)

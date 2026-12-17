@@ -1,5 +1,7 @@
 # Review Engine
 
+Each finding stores a validated decision ID at most once. Repeated IDs in model output are normalized during persistence; unallowlisted IDs still reject the finding.
+
 The synchronous review endpoint returns HTTP 422 for invalid diffs and missing stored inputs. Unexpected provider value errors return HTTP 503 with a safe application code.
 
 Both diff header paths are checked for traversal, absolute paths and Windows drive paths. The `/dev/null` sentinel is supported for new and deleted files.
