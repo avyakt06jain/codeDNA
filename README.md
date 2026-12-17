@@ -1,5 +1,7 @@
 # CodeDNA
 
+Only confirmed active or superseded decisions can be retained. Proposed and revoked decisions are rejected before Hindsight is called.
+
 Retention validates repository and bank provenance before sending a decision to Hindsight.
 
 Recall displays each validated decision once. Duplicate facts remain visible in retrieval diagnostics.

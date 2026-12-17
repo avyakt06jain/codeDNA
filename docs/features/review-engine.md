@@ -1,5 +1,7 @@
 # Review Engine
 
+Retention accepts confirmed active and superseded decisions. Proposed and revoked decisions fail before provider calls; recall still requires an active confirmed decision for review evidence.
+
 Before retention, the decision, source PR, document, and bank must all belong to the requested repository. Mismatches fail before any provider call.
 
 Recall keeps the first valid fact for each decision. Later valid facts for that decision are recorded as `duplicate_decision` in the rejection trace.

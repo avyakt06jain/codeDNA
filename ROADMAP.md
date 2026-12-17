@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Retention now requires confirmed authority and an active or superseded lifecycle state. Local tests cover rejected states and historical retention.
+
 > Retention now rejects cross-repository source PRs and mismatched document banks before provider calls. Local tests cover both cases.
 
 > Recall deduplicates validated decisions while preserving raw results and rejection diagnostics. Local provenance tests cover the ordering.

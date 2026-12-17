@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-18: Retention rejects proposed and revoked decisions before provider calls.
+
 - 2026-12-17: Retention rejects mismatched source repositories and document banks before provider calls.
 
 - 2026-12-17: Recall deduplicates validated decisions while preserving raw retrieval diagnostics.
@@ -1670,6 +1672,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-17 — Deduplicate recalled decisions
 - Keep the first provenance-valid fact per decision. Preserve later facts in the raw trace with a duplicate rejection reason.
 - Backend pytest passed 115 tests using local doubles. Frontend Vitest passed 326 tests and the production build passed. Live provider behavior remains unverified.
+
+### 2026-12-18 — Require confirmed retention authority
+- Reject proposed and revoked decisions before changing document state or calling Hindsight. Confirmed superseded decisions remain eligible for historical retention.
+- Backend pytest passed 121 tests. Frontend Vitest passed 326 tests and the production build passed. No live provider calls were made.
 
 ### 2026-12-17 — Validate retention provenance
 - Reject a source PR from another repository or a document bank that differs from the repository mapping before retention.

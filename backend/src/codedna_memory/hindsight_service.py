@@ -95,6 +95,8 @@ class HindsightMemoryService:
             or document.bank_id != repository.hindsight_bank_id
         ):
             raise ValueError("demo_provenance_repository_mismatch")
+        if decision.authority != "reviewer_confirmed" or decision.status not in {"active", "superseded"}:
+            raise ValueError("demo_provenance_not_authoritative")
         source_pr = self._session.get(PullRequest, decision.source_pr_id)
         if source_pr is None:
             raise ValueError("source_pr_not_found")

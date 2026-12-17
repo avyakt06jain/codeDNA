@@ -106,6 +106,45 @@ def test_retention_rejects_cross_repository_provenance(seeded_session, mismatch)
     assert document.ingestion_status == "ready"
 
 
+@pytest.mark.parametrize(
+    ("authority", "status"),
+    [("proposed", "proposed"), ("proposed", "active"), ("reviewer_confirmed", "revoked")],
+)
+def test_retention_rejects_non_authoritative_decisions(seeded_session, authority, status):
+    decision = seeded_session.get(Decision, "DEC-0042")
+    decision.authority = authority
+    decision.status = status
+    seeded_session.commit()
+
+    class Client:
+        calls = 0
+
+        def retain(self, **kwargs):
+            self.calls += 1
+
+    client = Client()
+    with pytest.raises(ValueError, match="^demo_provenance_not_authoritative$"):
+        HindsightMemoryService(seeded_session, client).retain_decision(ACME_REPOSITORY_SLUG, decision.id)
+    assert client.calls == 0
+    assert seeded_session.get(MemoryDocument, DOCUMENT_ID).ingestion_status == "ready"
+
+
+def test_retention_allows_confirmed_historical_decision(seeded_session):
+    seeded_session.get(Decision, "DEC-0042").status = "superseded"
+    seeded_session.commit()
+
+    class Client:
+        calls = []
+
+        def retain(self, **kwargs):
+            self.calls.append(kwargs)
+
+    client = Client()
+    HindsightMemoryService(seeded_session, client).retain_decision(ACME_REPOSITORY_SLUG, "DEC-0042")
+    assert len(client.calls) == 1
+    assert seeded_session.get(MemoryDocument, DOCUMENT_ID).ingestion_status == "ready"
+
+
 @pytest.mark.parametrize("error", [ValueError("private credential"), RuntimeError("private credential")])
 def test_retention_failure_persists_only_safe_code(seeded_session, error):
     class FailingClient:
