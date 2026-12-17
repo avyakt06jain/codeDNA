@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Synchronous reviews redact unexpected provider value errors and return HTTP 503.
+
 - 2026-12-17: Request-scoped Hindsight clients can overlap without a global application lock.
 
 - 2026-12-17: Diff validation checks both header paths and rejects Windows drive paths.
@@ -1617,4 +1619,9 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-17 — Independent request clients
 - Allow caller-thread Hindsight clients to overlap, so model generation does not hold a global client lock. Server-side throughput remains unverified.
 - Checks: backend pytest 105 passed; frontend Vitest 326 passed; frontend build passed. No provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-17 — Redact synchronous provider errors
+- Return a safe HTTP 503 for unexpected provider value errors during synchronous review construction or generation. Preserve known input validation codes.
+- Checks: backend pytest 107 passed; frontend Vitest 326 passed; frontend build passed. No provider calls.
 - Next: continue the reliability and evaluation roadmap.

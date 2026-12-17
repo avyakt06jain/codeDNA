@@ -1,5 +1,7 @@
 # Review Engine
 
+The synchronous review endpoint returns HTTP 422 for invalid diffs and missing stored inputs. Unexpected provider value errors return HTTP 503 with a safe application code.
+
 Both diff header paths are checked for traversal, absolute paths and Windows drive paths. The `/dev/null` sentinel is supported for new and deleted files.
 
 The Gemini adapter requires a structured response with an explicit `findings` array. Empty or malformed responses fail with `review_model_invalid_response`; an explicit empty array is valid. Background jobs record the safe code and synchronous requests return HTTP 503.

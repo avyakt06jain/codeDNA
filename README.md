@@ -1,5 +1,7 @@
 # CodeDNA
 
+Synchronous reviews redact unexpected provider value errors and return HTTP 503. Invalid diffs retain their validation codes.
+
 Concurrent reviews use independent caller-thread Hindsight clients. A slow review no longer blocks other requests on the application client lock.
 
 Diff validation checks both header paths and rejects unsafe paths, including Windows drive paths.

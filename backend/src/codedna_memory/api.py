@@ -20,6 +20,7 @@ from .database import (
     seed_synthetic_provenance,
     session_factory,
 )
+from .diff_parser import DiffValidationError
 from .evaluation import evaluate_comparison
 from .hindsight_runtime import get_runtime, shared_memory_client
 from .hindsight_service import MemoryRetentionError
@@ -408,8 +409,9 @@ def create_app(
 
     @app.post("/api/prs/{pr_id}/reviews", response_model=ReviewCreated)
     def create_review(pr_id: str, request: ReviewRequest) -> ReviewCreated:
-        model = (model_factory or _default_model)()
+        model = None
         try:
+            model = (model_factory or _default_model)()
             with sessions() as session:
                 if request.memory_enabled:
                     factory = memory_client_factory or shared_memory_client
@@ -422,10 +424,15 @@ def create_app(
                 return ReviewCreated(run_id=run.id, status=run.status, mode=run.mode)
         except ReviewModelResponseError:
             raise HTTPException(503, "review_model_invalid_response") from None
+        except DiffValidationError as exc:
+            raise HTTPException(422, str(exc)) from None
         except ValueError as exc:
-            if str(exc) == "hindsight_unavailable":
-                raise HTTPException(503, "hindsight_unavailable") from None
-            raise HTTPException(422, str(exc)) from exc
+            code = str(exc)
+            if code in {"pull_request_not_found", "repository_not_found"}:
+                raise HTTPException(422, code) from None
+            if code == "hindsight_unavailable":
+                raise HTTPException(503, code) from None
+            raise HTTPException(503, "review_service_unavailable") from None
         finally:
             close = getattr(model, "close", None)
             if callable(close):

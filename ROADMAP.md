@@ -265,3 +265,5 @@ For every meaningful increment: inspect the diff, run relevant checks, update `R
 - Validate both diff header paths, including Windows drive and traversal cases. Browser and backend regression tests cover unsafe paths and new-file handling.
 
 - Remove the global client lock for request-scoped Hindsight clients. An isolated concurrency test verifies overlapping contexts and caller-thread cleanup. Live server throughput remains unverified.
+
+- Synchronous reviews redact unexpected provider value errors and return HTTP 503. Local tests cover construction and generation failures.

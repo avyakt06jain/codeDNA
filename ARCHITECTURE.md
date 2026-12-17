@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> The synchronous review endpoint returns only known validation codes. Unexpected provider value errors return HTTP 503 with `review_service_unavailable`.
+
 > Request-scoped Hindsight clients can overlap. Each client remains on its calling thread and closes there. Review generation no longer holds a global client lock.
 
 > Diff parsing validates both old and new header paths, rejecting traversal, absolute and Windows drive paths. `/dev/null` remains valid for file creation or deletion.

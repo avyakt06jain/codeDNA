@@ -176,6 +176,27 @@ def test_http_contract_lists_fixture_and_runs_baseline(tmp_path: Path):
     assert result["findings"][0]["file_path"] == "src/orders/update.ts"
 
 
+@pytest.mark.parametrize("failure_at", ["construction", "generation"])
+def test_sync_review_does_not_expose_provider_value_errors(tmp_path: Path, failure_at):
+    class FailingModel(FakeModel):
+        def generate(self, parsed, evidence):
+            raise ValueError("private provider credential")
+
+    url = f"sqlite:///{tmp_path / 'provider-error.sqlite3'}"
+    def factory():
+        if failure_at == "construction":
+            raise ValueError("private provider credential")
+        return FailingModel()
+
+    app = create_app(database_url=url, model_factory=factory)
+    route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/prs/{pr_id}/reviews")
+    with pytest.raises(HTTPException) as error:
+        route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=False))
+    assert (error.value.status_code, error.value.detail) == (503, "review_service_unavailable")
+    with session_factory(create_database_engine(url))() as session:
+        assert session.scalars(select(ReviewRun)).all() == []
+
+
 @pytest.mark.parametrize("missing_factory", [False, True])
 def test_memory_review_cannot_fall_back_to_baseline(tmp_path: Path, missing_factory):
     def unavailable():
