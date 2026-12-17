@@ -99,5 +99,7 @@ def build_memory_query(parsed: ParsedDiff) -> str:
         tokens.append("timestamp persistence")
     if "invoice.find" in snippets.lower():
         tokens.append("invoice lookup")
+    if "db.stock." in snippets.lower():
+        tokens.append("inventory reservation")
     concepts = ", ".join(tokens) if tokens else "changed behavior"
     return f"Review historical guidance relevant to {concepts} in {', '.join(parsed.files)}."

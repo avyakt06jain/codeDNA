@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab includes a synthetic Warehouse Service case covering concurrent stock reservations. Its history is seeded locally with a pending memory document. Live Hindsight/Gemini results remain unverified.
+
 Stopping the API during Hindsight startup prevents the late startup from publishing a server. Its resources are closed when startup returns.
 
 Synchronous reviews redact unexpected provider value errors and return HTTP 503. Invalid diffs retain their validation codes.

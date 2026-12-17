@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> The evaluation registry also includes a fourth synthetic case, Warehouse Service PR #18 → #47. Its separate bank and active decision cover concurrent stock reservations. The candidate and generated query omit the expected conditional update and source identifiers. The document starts pending; live provider behavior is unverified.
+
 > Hindsight startup publishes resources only after initialization. Shutdown invalidates the startup generation; a late startup closes its own resources and cannot replace a newer runtime.
 
 > The synchronous review endpoint returns only known validation codes. Unexpected provider value errors return HTTP 503 with `review_service_unavailable`.

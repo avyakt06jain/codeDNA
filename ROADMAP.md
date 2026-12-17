@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Evaluation breadth includes four isolated synthetic cases. Warehouse Service covers concurrent stock allocation; live Hindsight/Gemini verification remains pending.
+
 > Intent and prioritized delivery plan. Status is updated only from observed repository state and executed checks.
 
 ## Status legend

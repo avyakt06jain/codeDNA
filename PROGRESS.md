@@ -4,6 +4,15 @@
 
 ## Current State
 
+- 2026-12-17: Added the isolated Warehouse Service held-out stock allocation case. Offline tests pass; live Hindsight/Gemini verification remains pending.
+
+### 2026-12-17 — Warehouse evaluation fixture
+
+- Added synthetic PR #18 and held-out PR #47, an active reservation decision, and a separate pending memory document. The catalog and guarded demo reset include the new repository.
+- Offline checks cover answer omission from the candidate/query and cross-repository provenance rejection. The test evidence is a local test double.
+- Checks: `python -m pytest backend/tests -q -o addopts=''` passed 109 tests; `npm test -- --run` passed 326 tests; `npm run build` passed.
+- Live Hindsight/Gemini verification remains unrun. No paid service was enabled. Next, verify the case when an authorized local provider is available.
+
 - 2026-12-17: Shutdown invalidates in-flight Hindsight startup; late resources are closed without replacing a newer runtime.
 
 - 2026-12-17: Synchronous reviews redact unexpected provider value errors and return HTTP 503.

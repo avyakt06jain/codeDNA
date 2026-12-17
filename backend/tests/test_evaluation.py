@@ -4,6 +4,12 @@ import pytest
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import (
+    WAREHOUSE_BANK_ID,
+    WAREHOUSE_CANDIDATE_PR_DIFF,
+    WAREHOUSE_CANDIDATE_PR_ID,
+    WAREHOUSE_DECISION_ID,
+    WAREHOUSE_DOCUMENT_ID,
+    WAREHOUSE_PR_ID,
     BILLING_BANK_ID,
     BILLING_CANDIDATE_PR_DIFF,
     BILLING_CANDIDATE_PR_ID,
@@ -297,6 +303,46 @@ def test_billing_fixture_is_held_out_and_repository_isolated(tmp_path):
     route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/evaluation-cases")
     case = next(item for item in route() if item["candidate_pr_id"] == BILLING_CANDIDATE_PR_ID)
     assert case["decision_id"] == BILLING_DECISION_ID
+    assert case["latest_evaluation"] is None
+
+
+def test_warehouse_fixture_is_held_out_and_repository_isolated(tmp_path):
+    parsed = parse_unified_diff(WAREHOUSE_CANDIDATE_PR_DIFF)
+    query = build_memory_query(parsed)
+    assert "inventory reservation" in query
+    for answer in (WAREHOUSE_DECISION_ID, WAREHOUSE_DOCUMENT_ID, WAREHOUSE_PR_ID,
+                   "conditional atomic decrement", "updateMany", "decrement"):
+        assert answer.lower() not in f"{WAREHOUSE_CANDIDATE_PR_DIFF} {query}".lower()
+
+    url = f"sqlite:///{tmp_path / 'warehouse-fixture.sqlite3'}"
+    engine = create_database_engine(url)
+    initialize_schema(engine)
+    with session_factory(engine)() as session:
+        seed_synthetic_provenance(session)
+        candidate = session.get(PullRequest, WAREHOUSE_CANDIDATE_PR_ID)
+        document = session.get(MemoryDocument, WAREHOUSE_DOCUMENT_ID)
+        assert candidate.repository_id == "repo-warehouse-service"
+        assert document.bank_id == WAREHOUSE_BANK_ID
+        assert document.ingestion_status == "pending"
+        document.ingestion_status = "ready"  # Local test evidence only.
+        session.commit()
+        fact = SimpleNamespace(
+            id="test-warehouse-fact", document_id=WAREHOUSE_DOCUMENT_ID, chunk_id=None,
+            metadata={
+                "repository_id": "repo-warehouse-service", "repository_slug": "warehouse-service",
+                "decision_id": WAREHOUSE_DECISION_ID, "source_pr_id": WAREHOUSE_PR_ID,
+                "authority": "reviewer_confirmed", "fixture_type": "synthetic",
+            },
+        )
+        evidence = validate_recalled_fact(session, repository_slug="warehouse-service", fact=fact)
+        assert evidence.decision_id == WAREHOUSE_DECISION_ID
+        with pytest.raises(ProvenanceError, match="repository_mismatch"):
+            validate_recalled_fact(session, repository_slug="billing-service", fact=fact)
+
+    app = create_app(database_url=url)
+    route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/evaluation-cases")
+    case = next(item for item in route() if item["candidate_pr_id"] == WAREHOUSE_CANDIDATE_PR_ID)
+    assert case["decision_id"] == WAREHOUSE_DECISION_ID
     assert case["latest_evaluation"] is None
 
 

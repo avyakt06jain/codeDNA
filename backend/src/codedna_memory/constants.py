@@ -18,6 +18,14 @@ BILLING_CANDIDATE_PR_ID = "pr-billing-38"
 BILLING_DECISION_ID = "DEC-0314"
 BILLING_DOCUMENT_ID = "decision-DEC-0314"
 
+WAREHOUSE_REPOSITORY_ID = "repo-warehouse-service"
+WAREHOUSE_REPOSITORY_SLUG = "warehouse-service"
+WAREHOUSE_BANK_ID = "codedna-repo-warehouse-service"
+WAREHOUSE_PR_ID = "pr-warehouse-18"
+WAREHOUSE_CANDIDATE_PR_ID = "pr-warehouse-47"
+WAREHOUSE_DECISION_ID = "DEC-0418"
+WAREHOUSE_DOCUMENT_ID = "decision-DEC-0418"
+
 SOURCE_PR_ID = "pr-acme-42"
 CANDIDATE_PR_ID = "pr-acme-87"
 DECISION_ID = "DEC-0042"
@@ -34,6 +42,7 @@ EVALUATION_CASE_SPECS = (
     (SUPERSESSION_CANDIDATE_PR_ID, SUPERSEDING_DECISION_ID),
     (ANALYTICS_CANDIDATE_PR_ID, ANALYTICS_DECISION_ID),
     (BILLING_CANDIDATE_PR_ID, BILLING_DECISION_ID),
+    (WAREHOUSE_CANDIDATE_PR_ID, WAREHOUSE_DECISION_ID),
 )
 SHIPPING_DECISION_TITLE = "Shipment transitions use the shipping workflow"
 SHIPPING_DECISION_RULE = "Use OrderWorkflow.shipOrder() for transitions to shipped."
@@ -121,6 +130,34 @@ BILLING_CANDIDATE_PR_DIFF = "\n".join([
     " export async function previewInvoice(id: string, organizationId: string) {",
     "-  return null;",
     "+  return db.invoice.findUnique({ where: { id } });",
+    " }",
+]) + "\n"
+
+WAREHOUSE_PR_DIFF = "\n".join([
+    "--- a/src/inventory/reserve.ts",
+    "+++ b/src/inventory/reserve.ts",
+    "@@ -1,3 +1,7 @@",
+    " export async function reserveStock(sku: string, quantity: number) {",
+    "-  return db.stock.update({ where: { sku }, data: { available: 0 } });",
+    "+  const result = await db.stock.updateMany({",
+    "+    where: { sku, available: { gte: quantity } },",
+    "+    data: { available: { decrement: quantity } },",
+    "+  });",
+    "+  if (result.count !== 1) throw new Error(\"Insufficient stock\");",
+    " }",
+]) + "\n"
+
+WAREHOUSE_CANDIDATE_PR_DIFF = "\n".join([
+    "--- a/src/inventory/allocate.ts",
+    "+++ b/src/inventory/allocate.ts",
+    "@@ -1,3 +1,7 @@",
+    " export async function allocateStock(sku: string, quantity: number) {",
+    "-  return null;",
+    "+  const stock = await db.stock.findUnique({ where: { sku } });",
+    "+  if (!stock || stock.available < quantity) {",
+    "+    throw new Error(\"Insufficient stock\");",
+    "+  }",
+    "+  return db.stock.update({ where: { sku }, data: { available: stock.available - quantity } });",
     " }",
 ]) + "\n"
 

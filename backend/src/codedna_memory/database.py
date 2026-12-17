@@ -30,6 +30,15 @@ from .constants import (
     BILLING_PR_ID,
     BILLING_REPOSITORY_ID,
     BILLING_REPOSITORY_SLUG,
+    WAREHOUSE_BANK_ID,
+    WAREHOUSE_CANDIDATE_PR_DIFF,
+    WAREHOUSE_CANDIDATE_PR_ID,
+    WAREHOUSE_DECISION_ID,
+    WAREHOUSE_DOCUMENT_ID,
+    WAREHOUSE_PR_DIFF,
+    WAREHOUSE_PR_ID,
+    WAREHOUSE_REPOSITORY_ID,
+    WAREHOUSE_REPOSITORY_SLUG,
     CANDIDATE_PR_DIFF,
     CANDIDATE_PR_ID,
     DECISION_ID,
@@ -145,6 +154,11 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(Repository(
             id=BILLING_REPOSITORY_ID, slug=BILLING_REPOSITORY_SLUG,
             display_name="Billing Service (synthetic)", hindsight_bank_id=BILLING_BANK_ID,
+        ))
+    if session.get(Repository, WAREHOUSE_REPOSITORY_ID) is None:
+        session.add(Repository(
+            id=WAREHOUSE_REPOSITORY_ID, slug=WAREHOUSE_REPOSITORY_SLUG,
+            display_name="Warehouse Service (synthetic)", hindsight_bank_id=WAREHOUSE_BANK_ID,
         ))
     session.flush()
 
@@ -345,6 +359,37 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(MemoryDocument(
             document_id=BILLING_DOCUMENT_ID, repository_id=BILLING_REPOSITORY_ID,
             decision_id=BILLING_DECISION_ID, bank_id=BILLING_BANK_ID, ingestion_status="pending",
+        ))
+    if session.get(PullRequest, WAREHOUSE_PR_ID) is None:
+        session.add(PullRequest(
+            id=WAREHOUSE_PR_ID, repository_id=WAREHOUSE_REPOSITORY_ID, number=18,
+            title="Prevent concurrent stock over-allocation",
+            description="Synthetic historical warehouse-service review.",
+            diff_text=WAREHOUSE_PR_DIFF, created_at=datetime(2026, 10, 20, tzinfo=timezone.utc),
+        ))
+    if session.get(PullRequest, WAREHOUSE_CANDIDATE_PR_ID) is None:
+        session.add(PullRequest(
+            id=WAREHOUSE_CANDIDATE_PR_ID, repository_id=WAREHOUSE_REPOSITORY_ID, number=47,
+            title="Add stock allocation endpoint",
+            description="Synthetic held-out stock allocation candidate.",
+            diff_text=WAREHOUSE_CANDIDATE_PR_DIFF, created_at=datetime(2026, 10, 28, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(Decision, WAREHOUSE_DECISION_ID) is None:
+        session.add(Decision(
+            id=WAREHOUSE_DECISION_ID, repository_id=WAREHOUSE_REPOSITORY_ID,
+            source_pr_id=WAREHOUSE_PR_ID, title="Stock reservations must be atomic",
+            rule_text="Reserve stock with a conditional atomic decrement that checks available quantity.",
+            rationale="Concurrent allocations can otherwise reserve the same stock twice.",
+            scope_json=json.dumps({"paths": ["src/inventory/**"], "operations": ["stock reservations"]}, sort_keys=True),
+            authority="reviewer_confirmed", status="active",
+            effective_at=datetime(2026, 10, 20, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(MemoryDocument, WAREHOUSE_DOCUMENT_ID) is None:
+        session.add(MemoryDocument(
+            document_id=WAREHOUSE_DOCUMENT_ID, repository_id=WAREHOUSE_REPOSITORY_ID,
+            decision_id=WAREHOUSE_DECISION_ID, bank_id=WAREHOUSE_BANK_ID, ingestion_status="pending",
         ))
     session.commit()
 
