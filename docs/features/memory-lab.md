@@ -1,5 +1,7 @@
 # Memory Lab
 
+Validated source counts use one fact per decision. Duplicate recalled facts remain in the raw trace.
+
 The fourth synthetic case uses Warehouse Service PR #18 as history and PR #47 as the held-out stock allocation candidate. The separate bank contains the atomic reservation decision. The candidate and generated query omit the expected conditional update and source identifiers. Offline tests check isolation and provenance; live Hindsight/Gemini verification remains pending.
 
 The four cases are available in the catalog. The original Acme and Analytics cases have recorded live verification. Billing and Warehouse have offline verification only. A demo reset includes all four synthetic banks and requires explicit confirmation.

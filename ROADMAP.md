@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Recall deduplicates validated decisions while preserving raw results and rejection diagnostics. Local provenance tests cover the ordering.
+
 > Review model cleanup cannot override a completed or failed review. Local tests cover synchronous and background execution.
 
 > Review citation persistence now deduplicates repeated validated IDs. A local regression test covers the completed review.

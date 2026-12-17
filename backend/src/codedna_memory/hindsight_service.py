@@ -144,6 +144,7 @@ class HindsightMemoryService:
         rejected: list[dict[str, str]] = []
         chunks = getattr(response, "chunks", None) or {}
         seen_documents: set[str] = set()
+        validated_decisions: set[str] = set()
         duplicate_document_results = 0
         raw_results: list[dict[str, Any]] = []
 
@@ -163,15 +164,16 @@ class HindsightMemoryService:
                 }
             )
             try:
-                validated.append(
-                    asdict(
-                        validate_recalled_fact(
-                            self._session,
-                            repository_slug=repository_slug,
-                            fact=fact,
-                        )
-                    )
+                evidence = validate_recalled_fact(
+                    self._session,
+                    repository_slug=repository_slug,
+                    fact=fact,
                 )
+                if evidence.decision_id in validated_decisions:
+                    rejected.append({"fact_id": evidence.fact_id, "reason": "duplicate_decision"})
+                    continue
+                validated_decisions.add(evidence.decision_id)
+                validated.append(asdict(evidence))
             except ProvenanceError as exc:
                 rejected.append(
                     {

@@ -59,6 +59,30 @@ def test_valid_source_resolves(seeded_session):
     assert evidence.source_pr_number == 42
 
 
+def test_recall_keeps_first_valid_fact_per_decision(seeded_session):
+    class Client:
+        def recall(self, **kwargs):
+            return SimpleNamespace(
+                results=[
+                    fact(id="invalid", metadata={}),
+                    fact(id="first-valid"),
+                    fact(id="duplicate", chunk_id="chunk-2"),
+                ],
+                chunks={"chunk-1": "first", "chunk-2": "second"},
+            )
+
+    result = HindsightMemoryService(seeded_session, Client()).recall_validated(
+        ACME_REPOSITORY_SLUG, "order guidance"
+    )
+    assert [item["fact_id"] for item in result["validated_evidence"]] == ["first-valid"]
+    assert result["rejected_evidence"] == [
+        {"fact_id": "invalid", "reason": "metadata_mismatch:repository_id"},
+        {"fact_id": "duplicate", "reason": "duplicate_decision"},
+    ]
+    assert len(result["raw_results"]) == 3
+    assert result["duplicate_document_results"] == 2
+
+
 @pytest.mark.parametrize("error", [ValueError("private credential"), RuntimeError("private credential")])
 def test_retention_failure_persists_only_safe_code(seeded_session, error):
     class FailingClient:

@@ -1,5 +1,7 @@
 # Review Engine
 
+Recall keeps the first valid fact for each decision. Later valid facts for that decision are recorded as `duplicate_decision` in the rejection trace.
+
 Model cleanup is best effort. A cleanup exception is logged without its message and preserves the review outcome.
 
 Each finding stores a validated decision ID at most once. Repeated IDs in model output are normalized during persistence; unallowlisted IDs still reject the finding.

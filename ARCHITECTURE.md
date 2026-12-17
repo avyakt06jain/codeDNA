@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Recall retains the first provenance-valid fact per decision. Later valid facts for that decision remain in the raw trace and are marked `duplicate_decision`, keeping review prompts and source counts unique.
+
 > Synchronous and background reviews isolate model cleanup failures from review outcomes. Cleanup failures are logged without provider exception text.
 
 > Review persistence stores each validated decision citation once per finding, even when the model repeats its ID. All IDs still undergo the existing allowlist validation.

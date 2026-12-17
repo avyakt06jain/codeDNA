@@ -1,5 +1,7 @@
 # CodeDNA
 
+Recall displays each validated decision once. Duplicate facts remain visible in retrieval diagnostics.
+
 Model cleanup failures are logged safely and do not replace the review result.
 
 Repeated valid citations in a model finding are stored once. Invalid citations still cause the finding to be rejected.

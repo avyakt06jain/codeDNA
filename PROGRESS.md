@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Recall deduplicates validated decisions while preserving raw retrieval diagnostics.
+
 - 2026-12-17: Review model cleanup failures preserve synchronous and background outcomes.
 
 - 2026-12-17: Repeated valid model citations are stored once per finding.
@@ -1662,3 +1664,7 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-17 — Preserve review outcomes during cleanup
 - Isolate model cleanup exceptions from synchronous responses and background job results. Log a safe warning without the provider message.
 - Backend pytest passed 114 tests, including cleanup after successful and failed generation. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-17 — Deduplicate recalled decisions
+- Keep the first provenance-valid fact per decision. Preserve later facts in the raw trace with a duplicate rejection reason.
+- Backend pytest passed 115 tests using local doubles. Frontend Vitest passed 326 tests and the production build passed. Live provider behavior remains unverified.
