@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+When Hindsight starts but client initialization fails, the runtime attempts to stop the server before returning an unavailable state. This cleanup is covered by an isolated lifecycle test.
+
 Hindsight startup is generation-scoped. Shutdown invalidates an in-flight startup, which closes its resources when it returns and cannot publish over a later startup. An already running provider call cannot be canceled by this boundary.
 
 Each worker uses its own caller-thread Hindsight client. Concurrent jobs can proceed independently through recall and model generation; the Hindsight server may still limit throughput.

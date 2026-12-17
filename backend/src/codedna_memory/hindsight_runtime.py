@@ -38,7 +38,12 @@ def boot_hindsight_server() -> tuple[Any, Any]:
         llm_model=model,
         log_level="warning",
     ).start(timeout=180)
-    client = Hindsight(base_url=server.url, timeout=60)
+    try:
+        client = Hindsight(base_url=server.url, timeout=60)
+    except BaseException:
+        # Ownership transfers to the caller only after both resources exist.
+        close_runtime_resources(None, server)
+        raise
     return server, client
 
 

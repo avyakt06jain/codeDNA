@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Hindsight startup attempts to stop the server if client construction fails.
+
 - 2026-12-17: Added the isolated Warehouse Service held-out stock allocation case. Offline tests pass; live Hindsight/Gemini verification remains pending.
 
 ### 2026-12-17 — Warehouse evaluation fixture
@@ -1640,4 +1642,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-17 — Guard Hindsight startup lifecycle
 - Publish Hindsight resources after initialization only. Shutdown invalidates in-flight startup and late resources are closed.
 - Checks: backend pytest 108 passed; frontend Vitest 326 passed; frontend build passed. Local test doubles only, no provider calls.
+- Next: continue the reliability and evaluation roadmap.
+
+### 2026-12-17 — Clean up failed client initialization
+- Stop the started local Hindsight server on a client-construction failure before propagating the error. Cleanup is best effort.
+- Backend lifecycle tests use local doubles. Full backend pytest passed 110 tests. Live provider verification was not run.
+- Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 - Next: continue the reliability and evaluation roadmap.

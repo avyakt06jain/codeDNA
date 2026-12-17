@@ -1,12 +1,39 @@
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from threading import Barrier, Event, Lock, get_ident
+from types import SimpleNamespace
+
+import pytest
 
 from codedna_memory.constants import ANALYTICS_DOCUMENT_ID, BILLING_DOCUMENT_ID, DOCUMENT_ID, WAREHOUSE_DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
-from codedna_memory.hindsight_runtime import SharedHindsightRuntime, retain_outstanding_documents, shared_memory_client
+from codedna_memory.hindsight_runtime import SharedHindsightRuntime, boot_hindsight_server, retain_outstanding_documents, shared_memory_client
 from codedna_memory.hindsight_service import HindsightMemoryService
 from codedna_memory.models import MemoryDocument
+
+
+def test_boot_stops_started_server_when_client_construction_fails(monkeypatch):
+    monkeypatch.setenv("CODEDNA_HINDSIGHT_AUTOSTART", "1")
+    monkeypatch.setenv("HINDSIGHT_API_LLM_API_KEY", "test-only")
+    stopped = []
+    server = SimpleNamespace(url="http://test", stop=lambda **kwargs: stopped.append(kwargs))
+
+    class Server:
+        def __init__(self, **kwargs):
+            pass
+
+        def start(self, **kwargs):
+            return server
+
+    def failing_client(**kwargs):
+        raise RuntimeError("test client initialization failure")
+
+    monkeypatch.setitem(sys.modules, "hindsight", SimpleNamespace(HindsightServer=Server))
+    monkeypatch.setitem(sys.modules, "hindsight_client", SimpleNamespace(Hindsight=failing_client))
+    with pytest.raises(RuntimeError, match="test client initialization failure"):
+        boot_hindsight_server()
+    assert stopped == [{"timeout": 60}]
 
 
 def test_startup_retries_interrupted_retains_without_reprocessing_ready_documents(tmp_path):

@@ -1,5 +1,7 @@
 # CodeDNA
 
+Hindsight startup attempts to stop the local server if its client cannot initialize. Startup failures leave memory unavailable.
+
 Memory Lab includes a synthetic Warehouse Service case covering concurrent stock reservations. Its history is seeded locally with a pending memory document. Live Hindsight/Gemini results remain unverified.
 
 Stopping the API during Hindsight startup prevents the late startup from publishing a server. Its resources are closed when startup returns.
