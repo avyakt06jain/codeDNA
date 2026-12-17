@@ -72,7 +72,6 @@ class SharedHindsightRuntime:
         self._thread: threading.Thread | None = None
         self._ready = threading.Event()
         self._state = threading.Lock()
-        self._client_use = threading.Lock()
 
     def begin(self, sessions: sessionmaker[Session]) -> None:
         with self._state:
@@ -190,8 +189,7 @@ def shared_memory_client() -> Iterator[Any]:
 
     client = Hindsight(base_url=base_url, timeout=60)
     try:
-        with runtime._client_use:
-            yield client
+        yield client
     finally:
         close = getattr(client, "close", None)
         if callable(close):

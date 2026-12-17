@@ -1,6 +1,9 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, get_ident
+
 from codedna_memory.constants import ANALYTICS_DOCUMENT_ID, BILLING_DOCUMENT_ID, DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
-from codedna_memory.hindsight_runtime import retain_outstanding_documents
+from codedna_memory.hindsight_runtime import SharedHindsightRuntime, retain_outstanding_documents, shared_memory_client
 from codedna_memory.hindsight_service import HindsightMemoryService
 from codedna_memory.models import MemoryDocument
 
@@ -59,3 +62,33 @@ def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeyp
         assert session.get(MemoryDocument, "invalid-document") is None
         assert session.get(MemoryDocument, DOCUMENT_ID) is not None
         assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 2
+
+
+def test_request_clients_can_overlap_and_close_on_their_own_threads(monkeypatch):
+    runtime = SharedHindsightRuntime()
+    runtime.status = "ready"
+    runtime.base_url = "http://127.0.0.1:63071"
+    runtime._client = object()
+    monkeypatch.setattr("codedna_memory.hindsight_runtime.get_runtime", lambda: runtime)
+
+    class Client:
+        def __init__(self, **_kwargs):
+            self.owner = get_ident()
+            self.closed = False
+
+        def close(self):
+            assert self.owner == get_ident()
+            self.closed = True
+
+    monkeypatch.setattr("hindsight_client.Hindsight", Client)
+    overlap = Barrier(2, timeout=5)
+
+    def request():
+        with shared_memory_client() as client:
+            overlap.wait()
+        return client
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        clients = list(workers.map(lambda _: request(), range(2)))
+    assert clients[0] is not clients[1]
+    assert all(client.closed for client in clients)

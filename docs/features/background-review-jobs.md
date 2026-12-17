@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Each worker uses its own caller-thread Hindsight client. Concurrent jobs can proceed independently through recall and model generation; the Hindsight server may still limit throughput.
+
 Claim failures attempt to mark a still queued job as failed with `review_service_unavailable`. If another worker has claimed it, its state is preserved. If the database remains unavailable, the failure is logged and restart reconciliation handles interrupted work.
 
 Execution also claims the queued job with a conditional update. Only the worker that changes it to running may start provider work. A failed claim cannot overwrite another worker's job state.

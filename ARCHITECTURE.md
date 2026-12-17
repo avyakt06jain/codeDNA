@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Request-scoped Hindsight clients can overlap. Each client remains on its calling thread and closes there. Review generation no longer holds a global client lock.
+
 > Diff parsing validates both old and new header paths, rejecting traversal, absolute and Windows drive paths. `/dev/null` remains valid for file creation or deletion.
 
 > The Memory Lab grounded-finding guardrail requires every team finding to carry citations, with all cited IDs in the validated evidence set.

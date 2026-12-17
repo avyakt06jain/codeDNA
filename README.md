@@ -1,5 +1,7 @@
 # CodeDNA
 
+Concurrent reviews use independent caller-thread Hindsight clients. A slow review no longer blocks other requests on the application client lock.
+
 Diff validation checks both header paths and rejects unsafe paths, including Windows drive paths.
 
 Memory Lab checks citations on each team finding before reporting a grounded result.
