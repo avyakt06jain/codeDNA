@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from typing import Protocol
 
@@ -9,6 +10,8 @@ from google.genai import types
 
 from .diff_parser import ParsedDiff
 from .review_schemas import ReviewModelOutput
+
+logger = logging.getLogger(__name__)
 
 
 SYSTEM_INSTRUCTION = """You are CodeDNA, a cautious code-review assistant.
@@ -31,6 +34,16 @@ class ReviewModel(Protocol):
     def generate(
         self, parsed: ParsedDiff, evidence: list[dict[str, object]]
     ) -> ReviewModelOutput: ...
+
+
+def close_review_model(model: ReviewModel | None) -> None:
+    """Release a model without masking the review outcome or exposing provider errors."""
+    try:
+        close = getattr(model, "close", None)
+        if callable(close):
+            close()
+    except Exception:
+        logger.warning("Review model cleanup failed")
 
 
 class ReviewModelResponseError(RuntimeError):

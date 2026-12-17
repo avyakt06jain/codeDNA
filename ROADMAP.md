@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Review model cleanup cannot override a completed or failed review. Local tests cover synchronous and background execution.
+
 > Review citation persistence now deduplicates repeated validated IDs. A local regression test covers the completed review.
 
 > Hindsight startup attempts to stop a started server if client construction fails. Local lifecycle tests cover this path.

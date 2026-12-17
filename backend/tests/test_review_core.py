@@ -38,6 +38,29 @@ class FakeModel:
         )
 
 
+@pytest.mark.parametrize("generation_fails", [False, True])
+def test_model_cleanup_failure_does_not_override_sync_review(tmp_path, generation_fails, caplog):
+    class ClosingModel(FakeModel):
+        def generate(self, parsed, evidence):
+            if generation_fails:
+                raise ValueError("private provider error")
+            return super().generate(parsed, evidence)
+
+        def close(self):
+            raise RuntimeError("private cleanup error")
+
+    app = create_app(database_url=f"sqlite:///{tmp_path / 'cleanup.sqlite3'}", model_factory=ClosingModel)
+    route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/prs/{pr_id}/reviews")
+    if generation_fails:
+        with pytest.raises(HTTPException) as error:
+            route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=False))
+        assert (error.value.status_code, error.value.detail) == (503, "review_service_unavailable")
+    else:
+        assert route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=False)).status == "complete"
+    assert "Review model cleanup failed" in caplog.text
+    assert "private cleanup error" not in caplog.text
+
+
 def candidate(**overrides):
     values = {
         "file_path": "src/orders/update.ts",

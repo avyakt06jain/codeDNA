@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-17: Review model cleanup failures preserve synchronous and background outcomes.
+
 - 2026-12-17: Repeated valid model citations are stored once per finding.
 
 - 2026-12-17: Hindsight startup attempts to stop the server if client construction fails.
@@ -1656,3 +1658,7 @@ Keep the demo services stopped between sessions; start them with the documented 
 - Persist each validated decision once per finding when model output repeats an ID. The existing allowlist still rejects unknown IDs.
 - Backend pytest passed 111 tests, including a local memory/model-double regression. Live provider verification was not run.
 - Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-17 — Preserve review outcomes during cleanup
+- Isolate model cleanup exceptions from synchronous responses and background job results. Log a safe warning without the provider message.
+- Backend pytest passed 114 tests, including cleanup after successful and failed generation. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.

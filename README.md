@@ -1,5 +1,7 @@
 # CodeDNA
 
+Model cleanup failures are logged safely and do not replace the review result.
+
 Repeated valid citations in a model finding are stored once. Invalid citations still cause the finding to be rejected.
 
 Hindsight startup attempts to stop the local server if its client cannot initialize. Startup failures leave memory unavailable.

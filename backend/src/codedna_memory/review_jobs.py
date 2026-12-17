@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .models import PullRequest, Repository, ReviewJob
-from .review_model import ReviewModel, ReviewModelResponseError
+from .review_model import ReviewModel, ReviewModelResponseError, close_review_model
 from .review_service import ReviewService
 
 logger = logging.getLogger(__name__)
@@ -288,6 +288,4 @@ def execute_review_job(
                 job.updated_at = utc_now()
                 session.commit()
     finally:
-        close = getattr(model, "close", None)
-        if callable(close):
-            close()
+        close_review_model(model)

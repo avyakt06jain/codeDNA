@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+A model cleanup failure does not change a job's recorded result or escape the worker.
+
 When Hindsight starts but client initialization fails, the runtime attempts to stop the server before returning an unavailable state. This cleanup is covered by an isolated lifecycle test.
 
 Hindsight startup is generation-scoped. Shutdown invalidates an in-flight startup, which closes its resources when it returns and cannot publish over a later startup. An already running provider call cannot be canceled by this boundary.

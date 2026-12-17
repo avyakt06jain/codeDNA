@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Synchronous and background reviews isolate model cleanup failures from review outcomes. Cleanup failures are logged without provider exception text.
+
 > Review persistence stores each validated decision citation once per finding, even when the model repeats its ID. All IDs still undergo the existing allowlist validation.
 
 > If client construction fails after the local Hindsight server starts, startup attempts to stop the server before propagating the failure. The runtime publishes only fully initialized resources.

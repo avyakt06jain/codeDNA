@@ -27,6 +27,24 @@ class JobModel:
         )
 
 
+def test_model_cleanup_failure_preserves_completed_job(tmp_path):
+    class ClosingModel(JobModel):
+        def close(self):
+            raise RuntimeError("private cleanup error")
+
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'cleanup-job.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job_id = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False).id
+    execute_review_job(sessions, job_id=job_id, model_factory=ClosingModel, memory_client_factory=None)
+    with sessions() as session:
+        job = session.get(ReviewJob, job_id)
+        assert job.status == "complete"
+        assert job.review_run_id is not None
+
+
 def test_active_job_discovery_is_scoped_to_pr_and_kind(tmp_path: Path):
     engine = create_database_engine(f"sqlite:///{tmp_path / 'active-jobs.sqlite3'}")
     initialize_schema(engine)

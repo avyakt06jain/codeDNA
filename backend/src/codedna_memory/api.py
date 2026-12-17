@@ -26,7 +26,7 @@ from .hindsight_runtime import get_runtime, shared_memory_client
 from .hindsight_service import MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
 from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
-from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError
+from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, close_review_model
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
 from .review_service import ReviewService, serialize_review
@@ -434,9 +434,7 @@ def create_app(
                 raise HTTPException(503, code) from None
             raise HTTPException(503, "review_service_unavailable") from None
         finally:
-            close = getattr(model, "close", None)
-            if callable(close):
-                close()
+            close_review_model(model)
 
     @app.post("/api/prs/{pr_id}/review-jobs", status_code=202)
     def queue_review(
