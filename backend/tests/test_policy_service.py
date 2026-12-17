@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from codedna_memory.api import create_app
-from codedna_memory.constants import CANDIDATE_PR_ID, DECISION_ID, SUPERSESSION_SOURCE_PR_ID, SUPERSEDING_DECISION_ID, SUPERSEDING_DOCUMENT_ID
+from codedna_memory.constants import ANALYTICS_BANK_ID, ANALYTICS_DECISION_ID, ANALYTICS_PR_ID, CANDIDATE_PR_ID, DECISION_ID, SUPERSESSION_SOURCE_PR_ID, SUPERSEDING_DECISION_ID, SUPERSEDING_DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.models import Decision, FeedbackEvent, MemoryDocument
 from codedna_memory.policy_service import PolicyConflict, record_feedback, supersede_decision
@@ -67,6 +67,49 @@ def test_explicit_maintainer_supersession_changes_authoritative_state():
     document = session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID)
     assert document is not None
     assert document.ingestion_status == "pending"
+
+
+def test_independent_and_chained_supersessions_have_distinct_documents():
+    with seeded_session() as session:
+        def transition(decision_id, source_id, path):
+            return supersede_decision(
+                session, decision_id=decision_id, source_pr_id=source_id,
+                title="Updated team guidance", rule_text="Use the approved persistence workflow.",
+                rationale="Preserve the required consistency guarantees.",
+                scope={"paths": [path]}, actor_label="demo-maintainer",
+            )
+
+        acme = transition(DECISION_ID, SUPERSESSION_SOURCE_PR_ID, "src/orders/**")
+        analytics = transition(ANALYTICS_DECISION_ID, ANALYTICS_PR_ID, "src/events/**")
+        analytics_id = analytics.id
+        assert acme.id == SUPERSEDING_DECISION_ID
+        assert analytics_id != acme.id
+        document = session.query(MemoryDocument).filter_by(decision_id=analytics_id).one()
+        assert document.bank_id == ANALYTICS_BANK_ID
+        successor = transition(analytics_id, ANALYTICS_PR_ID, "src/events/**")
+        assert successor.id not in {acme.id, analytics_id}
+        assert successor.supersedes_decision_id == analytics_id
+        assert session.get(Decision, analytics_id).status == "superseded"
+        assert session.query(MemoryDocument).filter_by(decision_id=successor.id).one().bank_id == ANALYTICS_BANK_ID
+
+
+def test_supersession_cannot_reverse_lineage_time():
+    with seeded_session() as session:
+        successor = supersede_decision(
+            session, decision_id=DECISION_ID, source_pr_id=SUPERSESSION_SOURCE_PR_ID,
+            title="Updated team guidance", rule_text="Use the approved persistence workflow.",
+            rationale="Preserve the required consistency guarantees.",
+            scope={"paths": ["src/orders/**"]}, actor_label="demo-maintainer",
+        )
+        with pytest.raises(ValueError, match="^supersession_source_predates_decision$"):
+            supersede_decision(
+                session, decision_id=successor.id, source_pr_id=CANDIDATE_PR_ID,
+                title="Updated team guidance", rule_text="Use the approved persistence workflow.",
+                rationale="Preserve the required consistency guarantees.",
+                scope={"paths": ["src/orders/**"]}, actor_label="demo-maintainer",
+            )
+        assert session.get(Decision, successor.id).status == "active"
+        assert session.query(Decision).filter_by(supersedes_decision_id=successor.id).count() == 0
 
 
 def test_concurrent_supersession_has_one_winner(tmp_path):

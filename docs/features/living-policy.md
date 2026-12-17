@@ -1,5 +1,9 @@
 # Living policy and feedback
 
+Supersession checks the selected predecessor for an existing successor. Other lineages use deterministic IDs derived from the predecessor; the original Acme demo retains its fixed IDs. Each new memory document uses the predecessor's repository bank.
+
+The source PR must be at least as recent as the predecessor's effective time, keeping lineage chronology valid.
+
 Startup retries pending, failed and interrupted processing documents by stable ID. A provider may have received an interrupted request already, so a retry can repeat extraction. Ready documents are skipped.
 
 SQLite serializes the predecessor check and policy mutation. A competing supersession receives HTTP 409 when the predecessor is no longer active or the replacement already exists. Retention runs after the policy commit.

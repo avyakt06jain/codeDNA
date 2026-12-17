@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
@@ -23,6 +24,10 @@ from .models import Decision, FeedbackEvent, Finding, MemoryDocument, PullReques
 
 class PolicyConflict(ValueError):
     """The requested policy transition is no longer available."""
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
 def record_feedback(
@@ -92,9 +97,22 @@ def _supersede_decision_locked(
     source = session.get(PullRequest, source_pr_id)
     if source is None or source.repository_id != previous.repository_id:
         raise ValueError("supersession_source_pr_mismatch")
+    if _as_utc(source.created_at) < _as_utc(previous.effective_at):
+        raise ValueError("supersession_source_predates_decision")
     if actor_label != "demo-maintainer":
         raise ValueError("maintainer_authority_required")
-    if session.get(Decision, SUPERSEDING_DECISION_ID, populate_existing=True) is not None:
+    successor = session.scalar(
+        select(Decision.id).where(Decision.supersedes_decision_id == previous.id)
+    )
+    replacement_id = (
+        SUPERSEDING_DECISION_ID if previous.id == DECISION_ID
+        else f"DEC-{uuid.uuid5(uuid.NAMESPACE_URL, f'codedna:supersedes:{previous.id}').hex}"
+    )
+    document_id = (
+        SUPERSEDING_DOCUMENT_ID if previous.id == DECISION_ID
+        else f"decision-{replacement_id}"
+    )
+    if successor is not None or session.get(Decision, replacement_id, populate_existing=True) is not None:
         raise PolicyConflict("superseding_decision_already_exists")
     paths = scope.get("paths")
     if not isinstance(paths, list) or not paths or not all(
@@ -110,7 +128,7 @@ def _supersede_decision_locked(
 
     previous.status = "superseded"
     replacement = Decision(
-        id=SUPERSEDING_DECISION_ID,
+        id=replacement_id,
         repository_id=previous.repository_id,
         source_pr_id=source.id,
         title=title,
@@ -126,7 +144,7 @@ def _supersede_decision_locked(
     session.flush()
     session.add(
         MemoryDocument(
-            document_id=SUPERSEDING_DOCUMENT_ID,
+            document_id=document_id,
             repository_id=repository.id,
             decision_id=replacement.id,
             bank_id=repository.hindsight_bank_id,

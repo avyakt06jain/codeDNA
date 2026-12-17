@@ -1,5 +1,8 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Supersession checks for a successor of the selected predecessor and derives stable decision/document IDs for other lineages. The original Acme demo retains its fixed IDs. Independent repositories and subsequent transitions can coexist.
+> Source PRs older than the predecessor's effective time are rejected before policy mutation.
+
 > Retention accepts reviewer-confirmed active or superseded decisions. Proposed and revoked decisions are rejected before document state changes or provider calls. Superseded decisions remain historical and cannot validate as current guidance.
 
 > Retention checks the decision, document, source PR, and bank against the requested repository before calling Hindsight. Mismatches leave the document unchanged.

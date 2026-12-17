@@ -4,6 +4,10 @@
 
 ## Current State
 
+- 2026-12-18: Independent and chained policy supersessions use stable IDs and preserve lineage chronology.
+
+- 2026-12-18: Supersession supports independent and chained decision lineages with stable IDs.
+
 - 2026-12-18: Retention rejects proposed and revoked decisions before provider calls.
 
 - 2026-12-17: Retention rejects mismatched source repositories and document banks before provider calls.
@@ -1676,6 +1680,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Require confirmed retention authority
 - Reject proposed and revoked decisions before changing document state or calling Hindsight. Confirmed superseded decisions remain eligible for historical retention.
 - Backend pytest passed 121 tests. Frontend Vitest passed 326 tests and the production build passed. No live provider calls were made.
+
+### 2026-12-18 — Support independent policy lineages
+- Derive stable successor IDs per predecessor, preserving the original Acme demo IDs. Reject source PRs older than the predecessor's effective time.
+- Backend pytest passed 123 tests, including independent and chained transitions. Frontend Vitest passed 326 tests and the production build passed. No live provider calls were made.
 
 ### 2026-12-17 — Validate retention provenance
 - Reject a source PR from another repository or a document bank that differs from the repository mapping before retention.
