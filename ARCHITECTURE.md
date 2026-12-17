@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Hindsight startup publishes resources only after initialization. Shutdown invalidates the startup generation; a late startup closes its own resources and cannot replace a newer runtime.
+
 > The synchronous review endpoint returns only known validation codes. Unexpected provider value errors return HTTP 503 with `review_service_unavailable`.
 
 > Request-scoped Hindsight clients can overlap. Each client remains on its calling thread and closes there. Review generation no longer holds a global client lock.

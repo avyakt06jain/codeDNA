@@ -267,3 +267,5 @@ For every meaningful increment: inspect the diff, run relevant checks, update `R
 - Remove the global client lock for request-scoped Hindsight clients. An isolated concurrency test verifies overlapping contexts and caller-thread cleanup. Live server throughput remains unverified.
 
 - Synchronous reviews redact unexpected provider value errors and return HTTP 503. Local tests cover construction and generation failures.
+
+- Invalidate in-flight Hindsight startup on shutdown. A late boot closes its resources and cannot publish over a newer runtime. Local lifecycle tests cover the race.

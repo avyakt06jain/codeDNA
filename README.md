@@ -1,5 +1,7 @@
 # CodeDNA
 
+Stopping the API during Hindsight startup prevents the late startup from publishing a server. Its resources are closed when startup returns.
+
 Synchronous reviews redact unexpected provider value errors and return HTTP 503. Invalid diffs retain their validation codes.
 
 Concurrent reviews use independent caller-thread Hindsight clients. A slow review no longer blocks other requests on the application client lock.

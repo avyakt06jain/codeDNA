@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier, get_ident
+from contextlib import nullcontext
+from threading import Barrier, Event, Lock, get_ident
 
 from codedna_memory.constants import ANALYTICS_DOCUMENT_ID, BILLING_DOCUMENT_ID, DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
@@ -92,3 +93,54 @@ def test_request_clients_can_overlap_and_close_on_their_own_threads(monkeypatch)
         clients = list(workers.map(lambda _: request(), range(2)))
     assert clients[0] is not clients[1]
     assert all(client.closed for client in clients)
+
+
+def test_shutdown_during_boot_cannot_publish_or_stop_a_newer_runtime(monkeypatch):
+    monkeypatch.setenv("CODEDNA_HINDSIGHT_AUTOSTART", "1")
+    monkeypatch.setenv("HINDSIGHT_API_LLM_API_KEY", "test-only")
+    monkeypatch.delenv("CODEDNA_DEMO_SCENE", raising=False)
+    entered, release = Event(), Event()
+    lock = Lock()
+    resources = []
+
+    class Server:
+        def __init__(self, url):
+            self.url, self.stopped = url, False
+
+        def stop(self, timeout):
+            self.stopped = True
+
+    class Client:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    def boot():
+        with lock:
+            index = len(resources)
+            pair = (Server(f"http://test-{index}"), Client())
+            resources.append(pair)
+        if index == 0:
+            entered.set()
+            assert release.wait(10)
+        return pair
+
+    monkeypatch.setattr("codedna_memory.hindsight_runtime.boot_hindsight_server", boot)
+    monkeypatch.setattr("codedna_memory.hindsight_runtime.retain_outstanding_documents", lambda *_: None)
+    runtime = SharedHindsightRuntime()
+    sessions = lambda: nullcontext(None)
+    runtime.begin(sessions)
+    first_thread = runtime._thread
+    assert entered.wait(10)
+    runtime.shutdown()
+    runtime.begin(sessions)
+    assert runtime.wait_for_client(timeout=10) is resources[1][1]
+    release.set()
+    first_thread.join(timeout=10)
+    assert not first_thread.is_alive()
+    assert resources[0][0].stopped and resources[0][1].closed
+    assert not resources[1][0].stopped and not resources[1][1].closed
+    assert runtime.status == "ready" and runtime.base_url == "http://test-1"
+    runtime.shutdown()

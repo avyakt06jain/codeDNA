@@ -63,6 +63,21 @@ def retain_outstanding_documents(session: Session, client: Any) -> None:
             continue
 
 
+def close_runtime_resources(client: Any | None, server: Any | None) -> None:
+    close = getattr(client, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception:
+            pass
+    stop = getattr(server, "stop", None)
+    if callable(stop):
+        try:
+            stop(timeout=60)
+        except Exception:
+            pass
+
+
 class SharedHindsightRuntime:
     def __init__(self) -> None:
         self.status = "unavailable"
@@ -72,6 +87,7 @@ class SharedHindsightRuntime:
         self._thread: threading.Thread | None = None
         self._ready = threading.Event()
         self._state = threading.Lock()
+        self._generation = 0
 
     def begin(self, sessions: sessionmaker[Session]) -> None:
         with self._state:
@@ -86,48 +102,47 @@ class SharedHindsightRuntime:
                 return
             self.status = "starting"
             self._ready.clear()
+            self._generation += 1
             self._thread = threading.Thread(
                 target=self._boot,
-                args=(sessions,),
+                args=(sessions, self._generation),
                 name="codedna-hindsight",
                 daemon=True,
             )
             self._thread.start()
 
-    def _boot(self, sessions: sessionmaker[Session]) -> None:
+    def _boot(self, sessions: sessionmaker[Session], generation: int) -> None:
         server = None
         client = None
+        published = False
         try:
             server, client = boot_hindsight_server()
-            self._server = server
-            self._client = client
-            self.base_url = str(server.url)
+            with self._state:
+                if generation != self._generation:
+                    return
             with sessions() as session:
                 if os.getenv("CODEDNA_DEMO_SCENE") == "evolved":
                     prepare_evolved_demo(session, memory_client=client)
                 retain_outstanding_documents(session, client)
-            self.status = "ready"
+            base_url = str(server.url)
+            with self._state:
+                if generation != self._generation:
+                    return
+                self._server = server
+                self._client = client
+                self.base_url = base_url
+                self.status = "ready"
+                published = True
         except Exception:
-            self.status = "unavailable"
-            self.base_url = None
-            self._client = None
-            self._server = None
-            if client is not None:
-                close = getattr(client, "close", None)
-                if callable(close):
-                    try:
-                        close()
-                    except Exception:
-                        pass
-            if server is not None:
-                stop = getattr(server, "stop", None)
-                if callable(stop):
-                    try:
-                        stop(timeout=60)
-                    except Exception:
-                        pass
+            with self._state:
+                if generation == self._generation:
+                    self.status = "unavailable"
         finally:
-            self._ready.set()
+            if not published:
+                close_runtime_resources(client, server)
+            with self._state:
+                if generation == self._generation:
+                    self._ready.set()
 
     def wait_for_client(self, timeout: float = 240) -> Any:
         if not autostart_enabled() and self._client is None:
@@ -144,26 +159,15 @@ class SharedHindsightRuntime:
 
     def shutdown(self) -> None:
         with self._state:
+            self._generation += 1
             client = self._client
             server = self._server
             self._client = None
             self._server = None
             self.base_url = None
             self.status = "unavailable"
-        if client is not None:
-            close = getattr(client, "close", None)
-            if callable(close):
-                try:
-                    close()
-                except Exception:
-                    pass
-        if server is not None:
-            stop = getattr(server, "stop", None)
-            if callable(stop):
-                try:
-                    stop(timeout=60)
-                except Exception:
-                    pass
+            self._ready.set()
+        close_runtime_resources(client, server)
 
 
 _runtime = SharedHindsightRuntime()
