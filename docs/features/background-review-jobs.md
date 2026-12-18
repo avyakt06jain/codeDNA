@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Completed single-review jobs return a result only when the stored run matches the job's PR and memory mode and is complete. Invalid references are omitted, allowing the workspace to report a missing result.
+
 A model cleanup failure does not change a job's recorded result or escape the worker.
 
 When Hindsight starts but client initialization fails, the runtime attempts to stop the server before returning an unavailable state. This cleanup is covered by an isolated lifecycle test.

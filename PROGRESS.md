@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-18: Single-review job results require matching PR, mode, and completion.
+
 - 2026-12-18: Evaluation catalog entries require confirmed guidance from a distinct historical PR.
 
 - 2026-12-18: Stored comparisons require distinct completed runs in the correct roles.
@@ -1700,6 +1702,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-18 — Validate single-review job results
+- Require completed single-review results to match the job's PR and memory mode. Omit invalid run references.
+- Backend pytest passed 141 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 
 ### 2026-12-18 — Validate evaluation catalog provenance
 - Omit catalog entries with unconfirmed decisions or identical source and candidate PRs.

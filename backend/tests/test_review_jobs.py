@@ -9,7 +9,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import event, select, update
 
 from codedna_memory.api import create_app
-from codedna_memory.constants import CANDIDATE_PR_ID
+from codedna_memory.constants import CANDIDATE_PR_ID, SOURCE_PR_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.models import ReviewJob, ReviewRun
 from codedna_memory.review_jobs import claim_review_job, create_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
@@ -25,6 +25,34 @@ class JobModel:
         return ReviewModelOutput(
             findings=[CandidateFinding(file_path="src/orders/update.ts", new_line=16, severity="warning", category="general", title="Review direct persistence update", explanation="The direct persistence update deserves explicit review before merge.", confidence="medium")]
         )
+
+
+@pytest.mark.parametrize("corruption", [None, "other_pr", "other_mode", "incomplete"])
+def test_completed_review_job_only_returns_matching_run(tmp_path, corruption):
+    url = f"sqlite:///{tmp_path / 'review-result.sqlite3'}"
+    app = create_app(database_url=url)
+    sessions = session_factory(create_database_engine(url))
+    with sessions() as session:
+        job = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False)
+        run = ReviewRun(
+            id="review-result-test",
+            pr_id=SOURCE_PR_ID if corruption == "other_pr" else CANDIDATE_PR_ID,
+            mode="memory" if corruption == "other_mode" else "baseline",
+            status="running" if corruption == "incomplete" else "complete",
+        )
+        session.add(run)
+        session.flush()
+        job.review_run_id = run.id
+        job.status = job.stage = "complete"
+        session.commit()
+        job_id = job.id
+    endpoint = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/review-jobs/{job_id}")
+    payload = endpoint(job_id)
+    if corruption is None:
+        assert payload["review"]["run_id"] == "review-result-test"
+    else:
+        assert "review" not in payload
+        assert payload["review_run_id"] is None
 
 
 def test_model_cleanup_failure_preserves_completed_job(tmp_path):

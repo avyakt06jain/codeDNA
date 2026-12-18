@@ -516,8 +516,16 @@ def create_app(
                     payload["comparison"] = comparison
             elif job.status == "complete" and job.review_run_id:
                 run = session.get(ReviewRun, job.review_run_id)
-                if run is not None:
+                expected_mode = "memory" if job.memory_enabled else "baseline"
+                if (
+                    run is not None
+                    and run.pr_id == job.pr_id
+                    and run.mode == expected_mode
+                    and run.status == "complete"
+                ):
                     payload["review"] = serialize_review(session, run)
+                else:
+                    payload["review_run_id"] = None
             return payload
 
     @app.get("/api/prs/{pr_id}/review-jobs/active")

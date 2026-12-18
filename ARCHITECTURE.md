@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Completed review jobs expose a run only when its PR, memory mode, and complete status match the job. Invalid references are omitted.
+
 > Evaluation catalog entries require an active, reviewer-confirmed decision whose source PR differs from the held-out candidate. Invalid entries are omitted before result recovery.
 
 > Stored comparisons are serialized only when both distinct runs are complete, belong to the job's PR, and occupy the expected memory and baseline roles. Invalid pairs are omitted from job and catalog results.
