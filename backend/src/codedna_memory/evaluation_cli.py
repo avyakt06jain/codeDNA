@@ -81,7 +81,7 @@ def main() -> None:
                     )
 
             memory_run = ReviewService(session, model).run(
-                pr_id=SUPERSESSION_CANDIDATE_PR_ID, memory_client=client
+                pr_id=SUPERSESSION_CANDIDATE_PR_ID, memory_client=client, historical_only=True
             )
             baseline_run = ReviewService(session, model).run(
                 pr_id=SUPERSESSION_CANDIDATE_PR_ID, memory_client=None

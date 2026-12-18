@@ -227,7 +227,7 @@ def execute_review_job(
                     job.updated_at = utc_now()
                     session.commit()
                     memory_run = ReviewService(session, model).run(
-                        pr_id=job.pr_id, memory_client=client
+                        pr_id=job.pr_id, memory_client=client, historical_only=True
                     )
                     job.review_run_id = memory_run.id
                     job.updated_at = utc_now()

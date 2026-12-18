@@ -1,4 +1,5 @@
 from datetime import timedelta
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -36,6 +37,7 @@ from codedna_memory.models import Decision, MemoryDocument, PullRequest, ReviewJ
 from codedna_memory.provenance import ProvenanceError, validate_recalled_fact
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput
 from codedna_memory.review_service import ReviewService, serialize_review
+from codedna_memory.review_jobs import create_review_job, execute_review_job
 
 
 def review(mode, *, findings, validated=None):
@@ -103,6 +105,35 @@ def test_catalog_omits_invalid_historical_cases(tmp_path, corruption):
         session.commit()
     cases = catalog()
     assert {case["candidate_pr_id"] for case in cases} == original_ids - {ANALYTICS_CANDIDATE_PR_ID}
+
+
+@pytest.mark.parametrize("chronology", ["valid", "future_source", "future_decision"])
+def test_comparison_worker_excludes_future_evidence(tmp_path, chronology):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'historical-review.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        candidate = session.get(PullRequest, ANALYTICS_CANDIDATE_PR_ID)
+        if chronology == "future_source":
+            session.get(PullRequest, ANALYTICS_PR_ID).created_at = candidate.created_at
+        elif chronology == "future_decision":
+            session.get(Decision, ANALYTICS_DECISION_ID).effective_at = candidate.created_at + timedelta(seconds=1)
+        session.commit()
+        job_id = create_review_job(session, pr_id=ANALYTICS_CANDIDATE_PR_ID, memory_enabled=True, kind="comparison").id
+    execute_review_job(sessions, job_id=job_id, model_factory=AnalyticsEvaluationModel,
+                       memory_client_factory=lambda: nullcontext(AnalyticsRecallClient()))
+    with sessions() as session:
+        job = session.get(ReviewJob, job_id)
+        assert job.status == "complete"
+        result = serialize_review(session, session.get(ReviewRun, job.review_run_id))
+        assert bool(result["retrieval"]["validated_evidence"]) == (chronology == "valid")
+        if chronology != "valid":
+            assert result["retrieval"]["rejected_evidence"] == [
+                {"fact_id": "fact-analytics-1", "reason": "decision_not_historical"}
+            ]
+            assert not any(f["evidence_ids"] for f in result["findings"])
 
 
 @pytest.mark.parametrize("corruption", ["none", "memory_mode", "baseline_mode", "memory_status", "baseline_status", "same_run", "provider", "model", "missing_identity"])

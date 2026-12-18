@@ -4,6 +4,7 @@ import json
 import time
 import uuid
 from dataclasses import asdict
+from datetime import datetime, timezone
 from fnmatch import fnmatchcase
 from typing import Any
 
@@ -19,6 +20,21 @@ from .review_schemas import CandidateFinding
 
 def _elapsed_ms(started: float) -> int:
     return max(0, int((time.perf_counter() - started) * 1000))
+
+
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def _historical_for_candidate(session: Session, decision: Decision, candidate: PullRequest) -> bool:
+    source = session.get(PullRequest, decision.source_pr_id, populate_existing=True)
+    return (
+        source is not None
+        and source.repository_id == candidate.repository_id
+        and source.id != candidate.id
+        and _utc(source.created_at) < _utc(candidate.created_at)
+        and _utc(decision.effective_at) <= _utc(candidate.created_at)
+    )
 
 
 def decision_applies_to_path(decision: Decision, path: str) -> bool:
@@ -65,6 +81,7 @@ class ReviewService:
         *,
         pr_id: str,
         memory_client: Any | None,
+        historical_only: bool = False,
     ) -> ReviewRun:
         started = time.perf_counter()
         pull_request = self._session.get(PullRequest, pr_id)
@@ -103,6 +120,13 @@ class ReviewService:
             applicable_evidence = []
             for item in recalled["validated_evidence"]:
                 decision = self._session.get(Decision, item["decision_id"])
+                if decision is not None and historical_only and not _historical_for_candidate(
+                    self._session, decision, pull_request
+                ):
+                    retrieval["rejected_evidence"].append({
+                        "fact_id": item["fact_id"], "reason": "decision_not_historical",
+                    })
+                    continue
                 if decision is None or not any(
                     decision_applies_to_path(decision, path) for path in parsed.files
                 ):
@@ -142,6 +166,7 @@ class ReviewService:
                 if decision.repository_id == repository.id
                 and decision.status == "active"
                 and decision.authority == "reviewer_confirmed"
+                and (not historical_only or _historical_for_candidate(self._session, decision, pull_request))
                 and (decision.rule_text, decision.rationale) == prompt_rules[decision.id]
             }
             retained = []
