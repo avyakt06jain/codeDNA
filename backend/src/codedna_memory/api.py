@@ -193,7 +193,13 @@ def _evaluation_case_payloads(session: Session) -> list[dict[str, Any]]:
     for candidate_id, decision_id in EVALUATION_CASE_SPECS:
         candidate = session.get(PullRequest, candidate_id)
         decision = session.get(Decision, decision_id)
-        if candidate is None or decision is None or decision.status != "active":
+        if (
+            candidate is None
+            or decision is None
+            or decision.status != "active"
+            or decision.authority != "reviewer_confirmed"
+            or decision.source_pr_id == candidate_id
+        ):
             continue
         repository = session.get(Repository, candidate.repository_id)
         source = session.get(PullRequest, decision.source_pr_id)

@@ -1,5 +1,7 @@
 # Memory Lab
 
+Catalog cases require an active, reviewer-confirmed decision from a distinct historical PR in the same repository. The API omits invalid cases.
+
 Stored comparison reads require distinct, complete memory and baseline runs for the job's PR. Invalid pairs are omitted from the job result and catalog.
 
 Validated source counts use one fact per decision. Duplicate recalled facts remain in the raw trace.

@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab excludes cases with unconfirmed guidance or a candidate used as its own historical source.
+
 Memory Lab omits stored comparisons whose runs have invalid roles or incomplete status.
 
 Decision reads reject source PRs from another repository and ambiguous successor histories.

@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Evaluation catalog entries require an active, reviewer-confirmed decision whose source PR differs from the held-out candidate. Invalid entries are omitted before result recovery.
+
 > Stored comparisons are serialized only when both distinct runs are complete, belong to the job's PR, and occupy the expected memory and baseline roles. Invalid pairs are omitted from job and catalog results.
 
 > Decision catalog, detail, and lineage responses verify that each serialized source PR belongs to the decision's repository. Invalid source provenance returns HTTP 409. Detail uses the validated lineage to resolve its successor.

@@ -79,6 +79,24 @@ def test_memory_lab_rejects_baseline_contamination():
     assert result["checks"]["baseline_has_no_memory_citations"] is False
 
 
+@pytest.mark.parametrize("corruption", ["candidate_is_source", "unconfirmed"])
+def test_catalog_omits_contaminated_or_unconfirmed_cases(tmp_path, corruption):
+    url = f"sqlite:///{tmp_path / 'catalog-provenance.sqlite3'}"
+    app = create_app(database_url=url)
+    catalog = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/evaluation-cases")
+    original_ids = {case["candidate_pr_id"] for case in catalog()}
+    assert ANALYTICS_CANDIDATE_PR_ID in original_ids
+    with session_factory(create_database_engine(url))() as session:
+        decision = session.get(Decision, ANALYTICS_DECISION_ID)
+        if corruption == "candidate_is_source":
+            decision.source_pr_id = ANALYTICS_CANDIDATE_PR_ID
+        else:
+            decision.authority = "proposed"
+        session.commit()
+    cases = catalog()
+    assert {case["candidate_pr_id"] for case in cases} == original_ids - {ANALYTICS_CANDIDATE_PR_ID}
+
+
 @pytest.mark.parametrize("corruption", ["none", "memory_mode", "baseline_mode", "memory_status", "baseline_status", "same_run"])
 def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path, corruption):
     url = f"sqlite:///{tmp_path / 'comparison-roles.sqlite3'}"

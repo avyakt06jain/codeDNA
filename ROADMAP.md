@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Evaluation catalog provenance excludes unconfirmed decisions and candidates used as their own historical source. Local regression tests cover both cases.
+
 > Comparison recovery validates persisted run roles and completion before publishing results. Local tests cover corrupt pairs.
 
 > Decision reads now reject cross-repository source PRs and resolve successors through the validated lineage. Local API tests cover both boundaries.
