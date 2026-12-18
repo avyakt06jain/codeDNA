@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Stored comparisons recheck the source identity and chronology of each validated memory decision before returning results.
+
 > Comparison memory runs filter recalled decisions against the candidate's creation time before model prompting and recheck chronology before citation persistence. Ordinary reviews continue using current guidance.
 
 > Evaluation catalog sources must predate the held-out candidate, and decisions must be effective by the candidate's creation time. SQLite timestamps are compared as UTC.

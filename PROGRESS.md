@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Stored comparisons recheck historical source provenance during recovery.
+
 - 2026-12-18: Comparison workers and the evaluation CLI filter future or self-sourced evidence before prompting.
 
 - 2026-12-18: Evaluation catalog rejects sources and decisions from the candidate's future.
@@ -1708,6 +1710,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Validate restored comparison provenance
+- Recheck source identity and chronology for stored validated evidence before returning comparisons.
+- Backend pytest passed 152 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 
 ### 2026-12-18 — Filter comparison prompts by chronology
 - Comparison workers and the evaluation CLI exclude future and self-sourced decisions before prompting, and recheck eligibility before persisting citations.

@@ -29,7 +29,7 @@ from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedbac
 from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, close_review_model
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
-from .review_service import ReviewService, serialize_review
+from .review_service import ReviewService, decision_is_historical, serialize_review
 
 
 def _load_environment() -> None:
@@ -177,6 +177,24 @@ def _serialize_comparison(session: Session, job: ReviewJob) -> dict[str, Any] | 
         return None
     memory = serialize_review(session, memory_run)
     baseline = serialize_review(session, baseline_run)
+    candidate = session.get(PullRequest, job.pr_id)
+    evidence = memory["retrieval"].get("validated_evidence", [])
+    if candidate is None or not isinstance(evidence, list):
+        return None
+    for item in evidence:
+        if not isinstance(item, dict):
+            return None
+        decision_id = item.get("decision_id")
+        if not isinstance(decision_id, str):
+            return None
+        decision = session.get(Decision, decision_id)
+        if (
+            decision is None
+            or decision.repository_id != candidate.repository_id
+            or item.get("source_pr_id") != decision.source_pr_id
+            or not decision_is_historical(session, decision, candidate)
+        ):
+            return None
     return {
         "evaluation": evaluate_comparison(memory, baseline),
         "memory": memory,

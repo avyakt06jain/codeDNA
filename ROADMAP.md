@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Comparison recovery rejects stored evidence with mismatched or future sources. Local tests cover both cases.
+
 > Comparison workers and the evaluation CLI exclude future or self-sourced evidence from model prompts. Local worker tests cover chronological filtering.
 
 > Evaluation catalog validation excludes future or simultaneous source PRs and future-effective decisions. Local tests cover these boundaries.

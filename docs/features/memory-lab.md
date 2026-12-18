@@ -1,5 +1,7 @@
 # Memory Lab
 
+Restored comparisons recheck each validated decision's source identity and chronology against the candidate. Invalid pairs are omitted from job, latest-result, and catalog responses.
+
 Comparison memory runs apply historical chronology to every recalled decision before prompting, including decisions outside the catalog's expected source. Rejected facts remain in retrieval diagnostics with `decision_not_historical`. Ordinary reviews continue to use current guidance.
 
 Catalog entries require a source PR created strictly before the candidate and a decision effective no later than the candidate's creation. Invalid chronological provenance is omitted.

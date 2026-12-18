@@ -26,7 +26,7 @@ def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
-def _historical_for_candidate(session: Session, decision: Decision, candidate: PullRequest) -> bool:
+def decision_is_historical(session: Session, decision: Decision, candidate: PullRequest) -> bool:
     source = session.get(PullRequest, decision.source_pr_id, populate_existing=True)
     return (
         source is not None
@@ -120,7 +120,7 @@ class ReviewService:
             applicable_evidence = []
             for item in recalled["validated_evidence"]:
                 decision = self._session.get(Decision, item["decision_id"])
-                if decision is not None and historical_only and not _historical_for_candidate(
+                if decision is not None and historical_only and not decision_is_historical(
                     self._session, decision, pull_request
                 ):
                     retrieval["rejected_evidence"].append({
@@ -166,7 +166,7 @@ class ReviewService:
                 if decision.repository_id == repository.id
                 and decision.status == "active"
                 and decision.authority == "reviewer_confirmed"
-                and (not historical_only or _historical_for_candidate(self._session, decision, pull_request))
+                and (not historical_only or decision_is_historical(self._session, decision, pull_request))
                 and (decision.rule_text, decision.rationale) == prompt_rules[decision.id]
             }
             retained = []

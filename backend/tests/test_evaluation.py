@@ -1,5 +1,6 @@
-from datetime import timedelta
 from contextlib import nullcontext
+from datetime import timedelta
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -136,7 +137,7 @@ def test_comparison_worker_excludes_future_evidence(tmp_path, chronology):
             assert not any(f["evidence_ids"] for f in result["findings"])
 
 
-@pytest.mark.parametrize("corruption", ["none", "memory_mode", "baseline_mode", "memory_status", "baseline_status", "same_run", "provider", "model", "missing_identity"])
+@pytest.mark.parametrize("corruption", ["none", "memory_mode", "baseline_mode", "memory_status", "baseline_status", "same_run", "provider", "model", "missing_identity", "future_source", "foreign_source"])
 def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path, corruption):
     url = f"sqlite:///{tmp_path / 'comparison-roles.sqlite3'}"
     app = create_app(database_url=url)
@@ -144,6 +145,10 @@ def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path
         memory = ReviewRun(id="review-memory-test", pr_id=ANALYTICS_CANDIDATE_PR_ID,
                            mode="baseline" if corruption == "memory_mode" else "memory",
                            status="failed" if corruption == "memory_status" else "complete",
+                           retrieval_trace_json=json.dumps({"validated_evidence": [{
+                               "decision_id": ANALYTICS_DECISION_ID,
+                               "source_pr_id": "foreign" if corruption == "foreign_source" else ANALYTICS_PR_ID,
+                           }]}),
                            provider="test", model_name="test")
         baseline = ReviewRun(id="review-baseline-test", pr_id=ANALYTICS_CANDIDATE_PR_ID,
                              mode="memory" if corruption == "baseline_mode" else "baseline",
@@ -155,6 +160,10 @@ def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path
             baseline.model_name = "other"
         elif corruption == "missing_identity":
             memory.model_name = baseline.model_name = None
+        elif corruption == "future_source":
+            session.get(PullRequest, ANALYTICS_PR_ID).created_at = session.get(
+                PullRequest, ANALYTICS_CANDIDATE_PR_ID
+            ).created_at + timedelta(seconds=1)
         session.add_all([memory, baseline])
         session.flush()
         session.add(ReviewJob(
@@ -166,8 +175,8 @@ def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path
     routes = {item.path: item.endpoint for item in app.routes if hasattr(item, "path")}
     job = routes["/api/review-jobs/{job_id}"]("job-comparison-test")
     latest = routes["/api/prs/{pr_id}/comparisons/latest"](ANALYTICS_CANDIDATE_PR_ID)
-    case = next(item for item in routes["/api/evaluation-cases"]()
-                if item["candidate_pr_id"] == ANALYTICS_CANDIDATE_PR_ID)
+    case = next((item for item in routes["/api/evaluation-cases"]()
+                 if item["candidate_pr_id"] == ANALYTICS_CANDIDATE_PR_ID), None)
     if corruption == "none":
         assert job["comparison"] is not None
         assert latest["comparison"] is not None
@@ -175,7 +184,10 @@ def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path
     else:
         assert "comparison" not in job
         assert latest["comparison"] is None
-        assert case["latest_evaluation"] is None
+        if corruption == "future_source":
+            assert case is None
+        else:
+            assert case["latest_evaluation"] is None
 
 
 @pytest.mark.parametrize("other_category", ["general", "team_convention"])

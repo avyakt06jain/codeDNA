@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab rechecks historical source provenance when restoring stored comparisons.
+
 Memory Lab comparison prompts exclude decisions sourced from the candidate or later PRs and decisions effective after the candidate.
 
 Memory Lab requires historical sources to predate the held-out candidate and guidance to be effective by then.
