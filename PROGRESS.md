@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-18: Decision reads reject cross-repository source PRs and resolve successors through validated lineage.
+
 - 2026-12-18: Lineage reads reject corrupt or cross-repository decision graphs.
 
 - 2026-12-18: Independent and chained policy supersessions use stable IDs and preserve lineage chronology.
@@ -1690,6 +1692,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate lineage graphs
 - Reject missing parents, cycles, forks, and cross-repository links before returning lineage data. Corrupt graphs receive HTTP 409.
 - Backend pytest passed 128 tests, including corrupt graph cases. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-18 — Validate decision read provenance
+- Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
+- Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 
 ### 2026-12-17 — Validate retention provenance
 - Reject a source PR from another repository or a document bank that differs from the repository mapping before retention.

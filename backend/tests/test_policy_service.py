@@ -148,6 +148,29 @@ def test_lineage_endpoint_rejects_corrupt_graphs(tmp_path, corruption):
         with pytest.raises(HTTPException) as child_error:
             route("DEC-one")
         assert (child_error.value.status_code, child_error.value.detail) == (409, "invalid_decision_lineage")
+    detail = next(item.endpoint for item in app.routes
+                  if getattr(item, "path", None) == "/api/decisions/{decision_id}")
+    with pytest.raises(HTTPException) as detail_error:
+        detail(DECISION_ID)
+    assert (detail_error.value.status_code, detail_error.value.detail) == (409, "invalid_decision_lineage")
+
+
+def test_decision_reads_reject_cross_repository_source(tmp_path):
+    url = f"sqlite:///{tmp_path / 'source.sqlite3'}"
+    app = create_app(database_url=url)
+    with session_factory(create_database_engine(url))() as session:
+        session.get(Decision, DECISION_ID).source_pr_id = ANALYTICS_PR_ID
+        session.commit()
+    routes = {item.path: item.endpoint for item in app.routes if hasattr(item, "path")}
+    reads = [
+        lambda: routes["/api/repositories/{repository_id}/decisions"]("repo-acme-commerce"),
+        lambda: routes["/api/decisions/{decision_id}"](DECISION_ID),
+        lambda: routes["/api/decisions/{decision_id}/lineage"](DECISION_ID),
+    ]
+    for read in reads:
+        with pytest.raises(HTTPException) as error:
+            read()
+        assert (error.value.status_code, error.value.detail) == (409, "invalid_decision_provenance")
 
 
 def test_concurrent_supersession_has_one_winner(tmp_path):

@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Decision catalog, detail, and lineage responses verify that each serialized source PR belongs to the decision's repository. Invalid source provenance returns HTTP 409. Detail uses the validated lineage to resolve its successor.
+
 > The lineage endpoint rejects missing parents, cycles, forks, and cross-repository links with HTTP 409. It validates the entire chain from its root before returning any decisions.
 
 > Supersession checks for a successor of the selected predecessor and derives stable decision/document IDs for other lineages. The original Acme demo retains its fixed IDs. Independent repositories and subsequent transitions can coexist.

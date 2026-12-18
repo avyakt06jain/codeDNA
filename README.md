@@ -1,5 +1,7 @@
 # CodeDNA
 
+Decision reads reject source PRs from another repository and ambiguous successor histories.
+
 Decision lineage reads reject ambiguous or cross-repository histories with HTTP 409.
 
 Policy supersession supports independent decision lineages and subsequent transitions. The original Acme demo keeps its fixed IDs.

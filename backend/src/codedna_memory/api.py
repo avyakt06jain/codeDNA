@@ -55,9 +55,11 @@ def _scope(decision: Decision) -> dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
-def _source_pr_number(session: Session, source_pr_id: str) -> int | None:
-    source = session.get(PullRequest, source_pr_id)
-    return None if source is None else source.number
+def _source_pr_number(session: Session, decision: Decision) -> int:
+    source = session.get(PullRequest, decision.source_pr_id)
+    if source is None or source.repository_id != decision.repository_id:
+        raise HTTPException(409, "invalid_decision_provenance")
+    return source.number
 
 
 def _utc_timestamp(value: datetime) -> str:
@@ -96,7 +98,7 @@ def _decision_list_item(session: Session, decision: Decision) -> dict[str, Any]:
         "status": decision.status,
         "authority": decision.authority,
         "source_pr_id": decision.source_pr_id,
-        "source_pr_number": _source_pr_number(session, decision.source_pr_id),
+        "source_pr_number": _source_pr_number(session, decision),
         "supersedes_decision_id": decision.supersedes_decision_id,
         "scope": _scope(decision),
     }
@@ -353,11 +355,12 @@ def create_app(
             decision = session.get(Decision, decision_id)
             if decision is None:
                 raise HTTPException(404, "Decision not found")
-            successor = session.scalar(
-                select(Decision)
-                .where(Decision.supersedes_decision_id == decision.id)
-                .order_by(Decision.effective_at)
-            )
+            try:
+                chain = _lineage(session, decision.id)
+            except ValueError:
+                raise HTTPException(409, "invalid_decision_lineage") from None
+            index = next(i for i, item in enumerate(chain) if item.id == decision.id)
+            successor = chain[index + 1] if index + 1 < len(chain) else None
             payload = _decision_list_item(session, decision)
             payload["superseded_by_decision_id"] = None if successor is None else successor.id
             payload["memory"] = _memory_payload(session, decision.id)
