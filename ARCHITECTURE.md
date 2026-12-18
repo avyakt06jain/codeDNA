@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Evaluation catalog sources must predate the held-out candidate, and decisions must be effective by the candidate's creation time. SQLite timestamps are compared as UTC.
+
 > Stored comparisons require matching nonempty provider and model identities in addition to valid run roles.
 
 > Completed review jobs expose a run only when its PR, memory mode, and complete status match the job. Invalid references are omitted.

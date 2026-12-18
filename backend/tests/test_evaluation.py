@@ -1,3 +1,4 @@
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -79,8 +80,8 @@ def test_memory_lab_rejects_baseline_contamination():
     assert result["checks"]["baseline_has_no_memory_citations"] is False
 
 
-@pytest.mark.parametrize("corruption", ["candidate_is_source", "unconfirmed"])
-def test_catalog_omits_contaminated_or_unconfirmed_cases(tmp_path, corruption):
+@pytest.mark.parametrize("corruption", ["candidate_is_source", "unconfirmed", "future_source", "same_time_source", "future_decision"])
+def test_catalog_omits_invalid_historical_cases(tmp_path, corruption):
     url = f"sqlite:///{tmp_path / 'catalog-provenance.sqlite3'}"
     app = create_app(database_url=url)
     catalog = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/evaluation-cases")
@@ -90,8 +91,15 @@ def test_catalog_omits_contaminated_or_unconfirmed_cases(tmp_path, corruption):
         decision = session.get(Decision, ANALYTICS_DECISION_ID)
         if corruption == "candidate_is_source":
             decision.source_pr_id = ANALYTICS_CANDIDATE_PR_ID
-        else:
+        elif corruption == "unconfirmed":
             decision.authority = "proposed"
+        elif corruption == "future_decision":
+            candidate = session.get(PullRequest, ANALYTICS_CANDIDATE_PR_ID)
+            decision.effective_at = candidate.created_at + timedelta(seconds=1)
+        else:
+            candidate = session.get(PullRequest, ANALYTICS_CANDIDATE_PR_ID)
+            source = session.get(PullRequest, decision.source_pr_id)
+            source.created_at = candidate.created_at + timedelta(seconds=int(corruption == "future_source"))
         session.commit()
     cases = catalog()
     assert {case["candidate_pr_id"] for case in cases} == original_ids - {ANALYTICS_CANDIDATE_PR_ID}

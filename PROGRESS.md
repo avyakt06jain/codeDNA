@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-18: Evaluation catalog rejects sources and decisions from the candidate's future.
+
 - 2026-12-18: Stored comparisons require matching provider and model identities.
 
 - 2026-12-18: Single-review job results require matching PR, mode, and completion.
@@ -1704,6 +1706,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-18 — Validate evaluation chronology
+- Exclude catalog sources that do not predate the candidate and decisions effective after it.
+- Backend pytest passed 147 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 
 ### 2026-12-18 — Validate comparison model identity
 - Omit stored comparisons when provider or model identity is missing or differs between runs.

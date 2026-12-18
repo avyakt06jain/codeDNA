@@ -62,11 +62,15 @@ def _source_pr_number(session: Session, decision: Decision) -> int:
     return source.number
 
 
-def _utc_timestamp(value: datetime) -> str:
-    """Serialize persisted job times as unambiguous UTC without leaking job input."""
+def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.astimezone(timezone.utc)
+
+
+def _utc_timestamp(value: datetime) -> str:
+    """Serialize persisted job times as unambiguous UTC without leaking job input."""
+    return _as_utc(value).isoformat().replace("+00:00", "Z")
 
 
 def _job_timestamps(job: ReviewJob) -> dict[str, str]:
@@ -214,6 +218,8 @@ def _evaluation_case_payloads(session: Session) -> list[dict[str, Any]]:
             or source is None
             or decision.repository_id != repository.id
             or source.repository_id != repository.id
+            or _as_utc(source.created_at) >= _as_utc(candidate.created_at)
+            or _as_utc(decision.effective_at) > _as_utc(candidate.created_at)
         ):
             continue
         latest_job = _latest_comparison_job(session, candidate.id)

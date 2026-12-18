@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Evaluation catalog validation excludes future or simultaneous source PRs and future-effective decisions. Local tests cover these boundaries.
+
 > Comparison recovery rejects mismatched or missing model identities. Local tests cover provider and model corruption.
 
 > Single-review job recovery validates run identity, mode, and completion. Local tests cover mismatched and incomplete runs.

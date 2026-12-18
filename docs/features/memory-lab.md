@@ -1,5 +1,7 @@
 # Memory Lab
 
+Catalog entries require a source PR created strictly before the candidate and a decision effective no later than the candidate's creation. Invalid chronological provenance is omitted.
+
 Stored comparisons require the same nonempty provider and model on both runs. Invalid pairs are omitted from job, latest-result, and catalog responses.
 
 Catalog cases require an active, reviewer-confirmed decision from a distinct historical PR in the same repository. The API omits invalid cases.

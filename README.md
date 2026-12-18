@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab requires historical sources to predate the held-out candidate and guidance to be effective by then.
+
 Memory Lab omits stored comparisons with missing or mismatched provider and model identities.
 
 Completed review jobs omit results whose PR, mode, or status does not match the job.
