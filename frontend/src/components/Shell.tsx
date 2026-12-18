@@ -145,6 +145,13 @@ export function Shell() {
                 <>Last successful check <time dateTime={healthCheckedAt}>{formatWhen(healthCheckedAt)}</time>{healthReadFailed ? " · current check failed" : null}</>
               ) : healthReadFailed ? "No successful check yet · current check failed" : "No successful check yet"}
             </small>
+            {!healthReadFailed && hindsight === "unavailable" && health?.hindsight_reason ? (
+              <small>{
+                health.hindsight_reason === "autostart_disabled" ? "Local autostart is disabled."
+                  : health.hindsight_reason === "unconfigured" ? "Memory credentials are not configured."
+                    : "Local initialization failed. Check the API setup before restarting."
+              }</small>
+            ) : null}
             {healthReadFailed ? (
               <button type="button" className="memory-retry" disabled={healthChecking} onClick={retryHealth}>
                 {healthChecking ? "Checking health…" : "Check health again"}

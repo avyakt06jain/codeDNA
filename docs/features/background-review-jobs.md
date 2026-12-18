@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+The health endpoint reports a bounded `hindsight_reason` when startup is disabled, unconfigured, or fails. The workspace displays a safe explanation without provider exception text.
+
 Completed single-review jobs return a result only when the stored run matches the job's PR and memory mode and is complete. Invalid references are omitted, allowing the workspace to report a missing result.
 
 A model cleanup failure does not change a job's recorded result or escape the worker.

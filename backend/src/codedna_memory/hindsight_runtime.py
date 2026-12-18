@@ -86,6 +86,7 @@ def close_runtime_resources(client: Any | None, server: Any | None) -> None:
 class SharedHindsightRuntime:
     def __init__(self) -> None:
         self.status = "unavailable"
+        self.unavailable_reason: str | None = None
         self.base_url: str | None = None
         self._client: Any | None = None
         self._server: Any | None = None
@@ -99,13 +100,16 @@ class SharedHindsightRuntime:
             if not autostart_enabled():
                 if self._client is None:
                     self.status = "unavailable"
+                    self.unavailable_reason = "autostart_disabled"
                 return
             if self.status in {"starting", "ready"}:
                 return
             if not os.getenv("HINDSIGHT_API_LLM_API_KEY"):
                 self.status = "unavailable"
+                self.unavailable_reason = "unconfigured"
                 return
             self.status = "starting"
+            self.unavailable_reason = None
             self._ready.clear()
             self._generation += 1
             self._thread = threading.Thread(
@@ -137,11 +141,13 @@ class SharedHindsightRuntime:
                 self._client = client
                 self.base_url = base_url
                 self.status = "ready"
+                self.unavailable_reason = None
                 published = True
         except Exception:
             with self._state:
                 if generation == self._generation:
                     self.status = "unavailable"
+                    self.unavailable_reason = "startup_failed"
         finally:
             if not published:
                 close_runtime_resources(client, server)
@@ -171,6 +177,7 @@ class SharedHindsightRuntime:
             self._server = None
             self.base_url = None
             self.status = "unavailable"
+            self.unavailable_reason = None
             self._ready.set()
         close_runtime_resources(client, server)
 

@@ -93,6 +93,27 @@ def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeyp
         assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 3
 
 
+def test_unavailable_runtime_reports_safe_reasons(monkeypatch):
+    runtime = SharedHindsightRuntime()
+    monkeypatch.setenv("CODEDNA_HINDSIGHT_AUTOSTART", "0")
+    runtime.begin(None)
+    assert runtime.status == "unavailable" and runtime.unavailable_reason == "autostart_disabled"
+    monkeypatch.setenv("CODEDNA_HINDSIGHT_AUTOSTART", "1")
+    monkeypatch.delenv("HINDSIGHT_API_LLM_API_KEY", raising=False)
+    runtime.begin(None)
+    assert runtime.unavailable_reason == "unconfigured"
+    monkeypatch.setenv("HINDSIGHT_API_LLM_API_KEY", "test-only")
+
+    def fail_boot():
+        raise RuntimeError("private provider details")
+
+    monkeypatch.setattr("codedna_memory.hindsight_runtime.boot_hindsight_server", fail_boot)
+    runtime.begin(None)
+    runtime._thread.join(timeout=10)
+    assert runtime.status == "unavailable" and runtime.unavailable_reason == "startup_failed"
+    runtime.shutdown()
+
+
 def test_request_clients_can_overlap_and_close_on_their_own_threads(monkeypatch):
     runtime = SharedHindsightRuntime()
     runtime.status = "ready"

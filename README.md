@@ -1,5 +1,7 @@
 # CodeDNA
 
+The workspace explains unavailable Hindsight startup using a safe reason when the API supplies one. A failed initialization requires checking local setup before restarting the API.
+
 Memory Lab rechecks historical source provenance when restoring stored comparisons.
 
 Memory Lab comparison prompts exclude decisions sourced from the candidate or later PRs and decisions effective after the candidate.

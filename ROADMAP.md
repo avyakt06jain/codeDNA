@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Local memory health now reports safe startup failure reasons in the workspace. Offline tests cover runtime and UI states.
+
 > Comparison recovery rejects stored evidence with mismatched or future sources. Local tests cover both cases.
 
 > Comparison workers and the evaluation CLI exclude future or self-sourced evidence from model prompts. Local worker tests cover chronological filtering.

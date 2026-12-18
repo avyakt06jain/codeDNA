@@ -661,6 +661,13 @@ it("labels a successful health response with unavailable Hindsight separately", 
   expect(screen.queryByText(/current check failed/)).toBeNull();
 });
 
+it("explains a disabled local memory startup without exposing provider details", async () => {
+  installFetch({ healthPayload: { status: "ok", memory: "configured", hindsight: "unavailable", hindsight_reason: "autostart_disabled", interrupted_jobs: 0 } });
+  renderAt("/");
+  expect(await screen.findByText("Local autostart is disabled.")).toBeTruthy();
+  expect(screen.getByText("Memory unavailable")).toBeTruthy();
+});
+
 it("accepts an explicitly unconfigured and unavailable memory runtime", async () => {
   installFetch({ healthPayload: { status: "ok", memory: "unconfigured", hindsight: "unavailable", interrupted_jobs: 0 } });
   renderAt("/");

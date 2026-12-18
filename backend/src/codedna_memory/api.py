@@ -308,11 +308,13 @@ def create_app(
     )
 
     @app.get("/api/health")
-    def health() -> dict[str, str | int]:
+    def health() -> dict[str, str | int | None]:
+        runtime = get_runtime()
         return {
             "status": "ok",
             "memory": "configured" if os.getenv("HINDSIGHT_API_LLM_API_KEY") else "unconfigured",
-            "hindsight": get_runtime().status,
+            "hindsight": runtime.status,
+            "hindsight_reason": runtime.unavailable_reason if runtime.status == "unavailable" else None,
             "interrupted_jobs": app.state.interrupted_jobs,
         }
 

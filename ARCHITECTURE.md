@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Health exposes a bounded Hindsight unavailability reason for disabled autostart, missing configuration, or startup failure. Provider exception text is never returned.
+
 > Stored comparisons recheck the source identity and chronology of each validated memory decision before returning results.
 
 > Comparison memory runs filter recalled decisions against the candidate's creation time before model prompting and recheck chronology before citation persistence. Ordinary reviews continue using current guidance.
