@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-18: Stored comparisons require distinct completed runs in the correct roles.
+
 - 2026-12-18: Decision reads reject cross-repository source PRs and resolve successors through validated lineage.
 
 - 2026-12-18: Lineage reads reject corrupt or cross-repository decision graphs.
@@ -1696,6 +1698,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-18 — Validate stored comparison roles
+- Omit comparisons with duplicate, incomplete, or incorrectly assigned runs from job and catalog reads.
+- Backend pytest passed 135 tests, including corrupted role/status pairs. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
 
 ### 2026-12-17 — Validate retention provenance
 - Reject a source PR from another repository or a document bank that differs from the repository mapping before retention.

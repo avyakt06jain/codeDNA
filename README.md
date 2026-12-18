@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab omits stored comparisons whose runs have invalid roles or incomplete status.
+
 Decision reads reject source PRs from another repository and ambiguous successor histories.
 
 Decision lineage reads reject ambiguous or cross-repository histories with HTTP 409.

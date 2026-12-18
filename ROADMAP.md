@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Comparison recovery validates persisted run roles and completion before publishing results. Local tests cover corrupt pairs.
+
 > Decision reads now reject cross-repository source PRs and resolve successors through the validated lineage. Local API tests cover both boundaries.
 
 > Decision lineage reads now fail closed for corrupt graphs. Local API tests cover missing parents, cycles, forks, and cross-repository links.

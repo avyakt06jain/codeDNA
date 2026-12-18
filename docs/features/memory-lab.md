@@ -1,5 +1,7 @@
 # Memory Lab
 
+Stored comparison reads require distinct, complete memory and baseline runs for the job's PR. Invalid pairs are omitted from the job result and catalog.
+
 Validated source counts use one fact per decision. Duplicate recalled facts remain in the raw trace.
 
 The fourth synthetic case uses Warehouse Service PR #18 as history and PR #47 as the held-out stock allocation candidate. The separate bank contains the atomic reservation decision. The candidate and generated query omit the expected conditional update and source identifiers. Offline tests check isolation and provenance; live Hindsight/Gemini verification remains pending.
