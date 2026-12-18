@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Decision lineage reads now fail closed for corrupt graphs. Local API tests cover missing parents, cycles, forks, and cross-repository links.
+
 > Policy supersession supports independent and chained decisions with stable IDs. Local tests cover repository bank isolation and the original demo IDs.
 
 > Retention now requires confirmed authority and an active or superseded lifecycle state. Local tests cover rejected states and historical retention.

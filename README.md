@@ -1,5 +1,7 @@
 # CodeDNA
 
+Decision lineage reads reject ambiguous or cross-repository histories with HTTP 409.
+
 Policy supersession supports independent decision lineages and subsequent transitions. The original Acme demo keeps its fixed IDs.
 
 Only confirmed active or superseded decisions can be retained. Proposed and revoked decisions are rejected before Hindsight is called.

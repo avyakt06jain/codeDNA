@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+Lineage reads validate the full chain from its root. Missing parents, cycles, forks, and cross-repository links return HTTP 409 without exposing partial history.
+
 Supersession checks the selected predecessor for an existing successor. Other lineages use deterministic IDs derived from the predecessor; the original Acme demo retains its fixed IDs. Each new memory document uses the predecessor's repository bank.
 
 The source PR must be at least as recent as the predecessor's effective time, keeping lineage chronology valid.

@@ -108,23 +108,32 @@ def _lineage(session: Session, decision_id: str) -> list[Decision]:
         raise ValueError("decision_not_found")
     chain = [current]
     seen = {current.id}
+    repository_id = current.repository_id
     cursor = current
-    while cursor.supersedes_decision_id and cursor.supersedes_decision_id not in seen:
+    while cursor.supersedes_decision_id:
+        if cursor.supersedes_decision_id in seen:
+            raise ValueError("invalid_decision_lineage")
         parent = session.get(Decision, cursor.supersedes_decision_id)
-        if parent is None:
-            break
+        if parent is None or parent.repository_id != repository_id:
+            raise ValueError("invalid_decision_lineage")
         chain.append(parent)
         seen.add(parent.id)
         cursor = parent
     chain.reverse()
+    chain = [chain[0]]
+    seen = {chain[0].id}
     while True:
-        nxt = session.scalar(
+        successors = session.scalars(
             select(Decision)
             .where(Decision.supersedes_decision_id == chain[-1].id)
-            .order_by(Decision.effective_at)
-        )
-        if nxt is None or nxt.id in seen:
+        ).all()
+        if not successors:
             break
+        if len(successors) != 1:
+            raise ValueError("invalid_decision_lineage")
+        nxt = successors[0]
+        if nxt.id in seen or nxt.repository_id != repository_id:
+            raise ValueError("invalid_decision_lineage")
         chain.append(nxt)
         seen.add(nxt.id)
     return chain
@@ -364,6 +373,8 @@ def create_app(
                     "items": [_lineage_item(session, item) for item in items],
                 }
         except ValueError as exc:
+            if str(exc) == "invalid_decision_lineage":
+                raise HTTPException(409, "invalid_decision_lineage") from None
             raise HTTPException(404, "Decision not found") from exc
 
     @app.post("/api/findings/{finding_id}/feedback", status_code=201)

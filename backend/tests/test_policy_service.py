@@ -112,6 +112,44 @@ def test_supersession_cannot_reverse_lineage_time():
         assert session.query(Decision).filter_by(supersedes_decision_id=successor.id).count() == 0
 
 
+@pytest.mark.parametrize("corruption", ["cross_parent", "cross_child", "missing", "cycle", "fork"])
+def test_lineage_endpoint_rejects_corrupt_graphs(tmp_path, corruption):
+    url = f"sqlite:///{tmp_path / 'lineage.sqlite3'}"
+    app = create_app(database_url=url)
+    engine = create_database_engine(url)
+    with session_factory(engine)() as session:
+        root = session.get(Decision, DECISION_ID)
+        other = session.get(Decision, ANALYTICS_DECISION_ID)
+        if corruption == "cross_parent":
+            root.supersedes_decision_id = other.id
+        elif corruption == "cross_child":
+            other.supersedes_decision_id = root.id
+        elif corruption == "missing":
+            root.supersedes_decision_id = "DEC-missing"
+        elif corruption == "cycle":
+            root.supersedes_decision_id = root.id
+        else:
+            for suffix in ("one", "two"):
+                session.add(Decision(
+                    id=f"DEC-{suffix}", repository_id=root.repository_id,
+                    source_pr_id=root.source_pr_id, title="Test successor",
+                    rule_text="Test guidance", rationale="Test rationale",
+                    scope_json=root.scope_json, authority="reviewer_confirmed",
+                    status="active", effective_at=root.effective_at,
+                    supersedes_decision_id=root.id,
+                ))
+        session.commit()
+    route = next(item.endpoint for item in app.routes
+                 if getattr(item, "path", None) == "/api/decisions/{decision_id}/lineage")
+    with pytest.raises(HTTPException) as error:
+        route(DECISION_ID)
+    assert (error.value.status_code, error.value.detail) == (409, "invalid_decision_lineage")
+    if corruption == "fork":
+        with pytest.raises(HTTPException) as child_error:
+            route("DEC-one")
+        assert (child_error.value.status_code, child_error.value.detail) == (409, "invalid_decision_lineage")
+
+
 def test_concurrent_supersession_has_one_winner(tmp_path):
     engine = create_database_engine(f"sqlite:///{tmp_path / 'supersession.sqlite3'}")
     initialize_schema(engine)
