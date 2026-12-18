@@ -163,6 +163,12 @@ def _serialize_comparison(session: Session, job: ReviewJob) -> dict[str, Any] | 
         or baseline_run.mode != "baseline"
         or memory_run.status != "complete"
         or baseline_run.status != "complete"
+        or not isinstance(memory_run.provider, str)
+        or not memory_run.provider.strip()
+        or memory_run.provider != baseline_run.provider
+        or not isinstance(memory_run.model_name, str)
+        or not memory_run.model_name.strip()
+        or memory_run.model_name != baseline_run.model_name
     ):
         return None
     memory = serialize_review(session, memory_run)

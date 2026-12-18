@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Stored comparisons require matching nonempty provider and model identities in addition to valid run roles.
+
 > Completed review jobs expose a run only when its PR, memory mode, and complete status match the job. Invalid references are omitted.
 
 > Evaluation catalog entries require an active, reviewer-confirmed decision whose source PR differs from the held-out candidate. Invalid entries are omitted before result recovery.

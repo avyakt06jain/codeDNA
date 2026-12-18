@@ -1,5 +1,7 @@
 # Memory Lab
 
+Stored comparisons require the same nonempty provider and model on both runs. Invalid pairs are omitted from job, latest-result, and catalog responses.
+
 Catalog cases require an active, reviewer-confirmed decision from a distinct historical PR in the same repository. The API omits invalid cases.
 
 Stored comparison reads require distinct, complete memory and baseline runs for the job's PR. Invalid pairs are omitted from the job result and catalog.

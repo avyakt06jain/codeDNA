@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Comparison recovery rejects mismatched or missing model identities. Local tests cover provider and model corruption.
+
 > Single-review job recovery validates run identity, mode, and completion. Local tests cover mismatched and incomplete runs.
 
 > Evaluation catalog provenance excludes unconfirmed decisions and candidates used as their own historical source. Local regression tests cover both cases.

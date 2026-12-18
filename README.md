@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab omits stored comparisons with missing or mismatched provider and model identities.
+
 Completed review jobs omit results whose PR, mode, or status does not match the job.
 
 Memory Lab excludes cases with unconfirmed guidance or a candidate used as its own historical source.

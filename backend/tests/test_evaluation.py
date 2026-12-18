@@ -97,7 +97,7 @@ def test_catalog_omits_contaminated_or_unconfirmed_cases(tmp_path, corruption):
     assert {case["candidate_pr_id"] for case in cases} == original_ids - {ANALYTICS_CANDIDATE_PR_ID}
 
 
-@pytest.mark.parametrize("corruption", ["none", "memory_mode", "baseline_mode", "memory_status", "baseline_status", "same_run"])
+@pytest.mark.parametrize("corruption", ["none", "memory_mode", "baseline_mode", "memory_status", "baseline_status", "same_run", "provider", "model", "missing_identity"])
 def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path, corruption):
     url = f"sqlite:///{tmp_path / 'comparison-roles.sqlite3'}"
     app = create_app(database_url=url)
@@ -110,6 +110,12 @@ def test_comparison_reads_require_complete_runs_in_their_expected_roles(tmp_path
                              mode="memory" if corruption == "baseline_mode" else "baseline",
                              status="failed" if corruption == "baseline_status" else "complete",
                              provider="test", model_name="test")
+        if corruption == "provider":
+            baseline.provider = "other"
+        elif corruption == "model":
+            baseline.model_name = "other"
+        elif corruption == "missing_identity":
+            memory.model_name = baseline.model_name = None
         session.add_all([memory, baseline])
         session.flush()
         session.add(ReviewJob(
