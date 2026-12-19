@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .models import PullRequest, Repository, ReviewJob
-from .review_model import ReviewModel, ReviewModelResponseError, close_review_model
+from .review_model import ReviewModel, ReviewModelResponseError, ReviewModelTimeoutError, close_review_model
 from .review_service import ReviewService
 
 logger = logging.getLogger(__name__)
@@ -283,6 +283,7 @@ def execute_review_job(
                 code = str(exc) if isinstance(exc, ValueError) else ""
                 job.error_code = (
                     "review_model_invalid_response" if isinstance(exc, ReviewModelResponseError)
+                    else "review_model_timeout" if isinstance(exc, ReviewModelTimeoutError)
                     else code if code in PUBLIC_REVIEW_ERRORS else "review_service_unavailable"
                 )
                 job.updated_at = utc_now()

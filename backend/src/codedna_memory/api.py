@@ -26,7 +26,7 @@ from .hindsight_runtime import get_runtime, shared_memory_client
 from .hindsight_service import MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
 from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
-from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, close_review_model
+from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, ReviewModelTimeoutError, close_review_model
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
 from .review_service import ReviewService, decision_is_historical, serialize_review
@@ -488,6 +488,8 @@ def create_app(
                 return ReviewCreated(run_id=run.id, status=run.status, mode=run.mode)
         except ReviewModelResponseError:
             raise HTTPException(503, "review_model_invalid_response") from None
+        except ReviewModelTimeoutError:
+            raise HTTPException(503, "review_model_timeout") from None
         except DiffValidationError as exc:
             raise HTTPException(422, str(exc)) from None
         except ValueError as exc:

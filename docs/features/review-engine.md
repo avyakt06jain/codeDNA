@@ -1,5 +1,7 @@
 # Review Engine
 
+The Gemini adapter configures a 45-second HTTP request timeout and disables SDK retries. Its own bounded retries handle HTTP 429/503 responses. A transport timeout fails the job with `review_model_timeout` and requires an explicit new request. The SDK's [HTTP options](https://googleapis.github.io/python-genai/genai.html) define timeout units in milliseconds.
+
 Retention accepts confirmed active and superseded decisions. Proposed and revoked decisions fail before provider calls; recall still requires an active confirmed decision for review evidence.
 
 Before retention, the decision, source PR, document, and bank must all belong to the requested repository. Mismatches fail before any provider call.

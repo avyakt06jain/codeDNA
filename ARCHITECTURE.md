@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Gemini review HTTP requests use a 45-second timeout with SDK retries disabled. The adapter retains its bounded 429/503 retries and reports timeouts as a safe job error.
+
 > A fifth synthetic evaluation case isolates Notifications Service PR #21 and held-out PR #56 in its own bank. The candidate and recall query omit the transactional outbox rule. Live provider verification is pending.
 
 > Application health counts failed memory documents across repositories from SQLite. The workspace surfaces the count without initiating retention.

@@ -890,6 +890,7 @@ function normalizeJobStatusResponse(
 
 function jobFailure(job: ReviewJob, fallback: string): TerminalJobError {
   const code = job.error_code?.trim();
+  if (code === "review_model_timeout") return new TerminalJobError(`${fallback} because the review model timed out. Try again when ready.`);
   return new TerminalJobError(code ? `${fallback} (${code}).` : fallback);
 }
 

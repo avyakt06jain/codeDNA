@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review jobs report model timeouts and offer a manual retry when the user is ready. The adapter configures a 45-second HTTP request timeout.
+
 Memory Lab includes a synthetic Notifications Service case on delivery consistency. Its isolated bank and held-out candidate are verified offline; live provider results remain unverified.
 
 The workspace reports failed memory retention across repositories. Inspect document status in Team DNA for the affected decisions.

@@ -4,6 +4,7 @@ import logging
 import time
 from typing import Protocol
 
+from httpx import TimeoutException
 from google import genai
 from google.genai import errors
 from google.genai import types
@@ -12,6 +13,7 @@ from .diff_parser import ParsedDiff
 from .review_schemas import ReviewModelOutput
 
 logger = logging.getLogger(__name__)
+REVIEW_HTTP_TIMEOUT_MS = 45_000
 
 
 SYSTEM_INSTRUCTION = """You are CodeDNA, a cautious code-review assistant.
@@ -50,12 +52,22 @@ class ReviewModelResponseError(RuntimeError):
     """The provider did not return a valid structured review."""
 
 
+class ReviewModelTimeoutError(RuntimeError):
+    """The provider did not respond within the request timeout."""
+
+
 class GeminiReviewModel:
     provider = "gemini"
 
     def __init__(self, *, api_key: str, model_name: str) -> None:
         self.model_name = model_name
-        self._client = genai.Client(api_key=api_key)
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=REVIEW_HTTP_TIMEOUT_MS,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        )
 
     def generate(
         self, parsed: ParsedDiff, evidence: list[dict[str, object]]
@@ -83,6 +95,8 @@ class GeminiReviewModel:
                     ),
                 )
                 break
+            except TimeoutException:
+                raise ReviewModelTimeoutError("review_model_timeout") from None
             except errors.APIError as exc:
                 if exc.code not in {429, 503} or attempt == 2:
                     raise
