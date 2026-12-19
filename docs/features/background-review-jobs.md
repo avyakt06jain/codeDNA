@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Repository active-work rows include `review_mode` as `memory` or `baseline` for reviews and null for comparisons. The overview validates and displays the mode without starting provider work.
+
 `GET /api/review-jobs/{job_id}` returns `review_mode` as `memory` or `baseline` for reviews and null for comparisons. Polling rejects a missing or changed mode and validates the result against the observed mode, including when a saved locator lacks one.
 
 Creation responses, active discovery, repository summaries and polling share a stage compatibility check. Queued work must be `queued`; running work must use a known stage compatible with its kind. Invalid responses cannot unlock a job locator.

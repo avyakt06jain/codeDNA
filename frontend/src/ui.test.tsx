@@ -232,6 +232,7 @@ const repositoryActiveJob = {
   pr_number: 87,
   pr_title: "Update order status",
   kind: "comparison",
+  review_mode: null,
   status: "running",
   stage: "generating_memory_review",
   created_at: jobCreatedAt,
@@ -2409,6 +2410,19 @@ it("shows repository active work without starting or polling provider work", asy
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/review-jobs/job-cmp"))).toHaveLength(0);
 });
 
+it.each([["memory", "Memory-assisted review"], ["baseline", "Baseline review"]] as const)(
+  "labels %s reviews in active work", async (reviewMode, label) => {
+    const fetchMock = installFetch({ repositoryActiveJobPayload: [{
+      ...repositoryActiveJob, kind: "review", review_mode: reviewMode,
+      stage: reviewMode === "memory" ? "generating_memory_review" : "reviewing_diff",
+    }] });
+    renderAt("/");
+    const section = await screen.findByRole("region", { name: "Active work" });
+    expect(within(section).getByText(new RegExp(label))).toBeTruthy();
+    expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+  },
+);
+
 it("accepts a wrapped active-work catalog without starting provider work", async () => {
   const fetchMock = installFetch({ repositoryActiveJobPayload: { items: [repositoryActiveJob] } });
   renderAt("/");
@@ -2426,6 +2440,9 @@ it.each([
   ["invalid PR number", [{ ...repositoryActiveJob, pr_number: 1.5 }]],
   ["blank PR title", [{ ...repositoryActiveJob, pr_title: " " }]],
   ["invalid kind", [{ ...repositoryActiveJob, kind: "sync" }]],
+  ["missing review mode", [{ ...repositoryActiveJob, kind: "review", stage: "reviewing_diff", review_mode: undefined }]],
+  ["invalid review mode", [{ ...repositoryActiveJob, kind: "review", stage: "reviewing_diff", review_mode: "unknown" }]],
+  ["comparison with review mode", [{ ...repositoryActiveJob, review_mode: "memory" }]],
   ["terminal status", [{ ...repositoryActiveJob, status: "complete" }]],
   ["blank stage", [{ ...repositoryActiveJob, stage: " " }]],
   ["unsafe stage", [{ ...repositoryActiveJob, stage: "running memory" }]],

@@ -404,6 +404,7 @@ def test_comparison_job_completes_with_injected_clients(tmp_path, monkeypatch):
             "pr_number": 87,
             "pr_title": "Mark fulfilled orders as shipped",
             "kind": "comparison",
+            "review_mode": None,
             "status": "queued",
             "stage": "queued",
             "created_at": active["created_at"],
@@ -505,6 +506,10 @@ def test_queue_endpoints_reuse_active_jobs_and_schedule_once(tmp_path):
     assert active_review["created_at"] == first_review["created_at"]
     assert active_review["updated_at"].endswith("Z")
     assert active_review["review_mode"] == "memory"
+    repository_active = route["/api/repositories/{repository_id}/review-jobs/active"](ACME_REPOSITORY_ID)
+    assert len(repository_active) == 1
+    assert repository_active[0]["job_id"] == first_review["job_id"]
+    assert repository_active[0]["review_mode"] == "memory"
 
     first_comparison_tasks = BackgroundTasks()
     first_comparison = route["/api/prs/{pr_id}/comparison"](

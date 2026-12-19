@@ -209,6 +209,7 @@ export type RepositoryActiveJob = JobTiming & {
   prNumber: number;
   prTitle: string;
   kind: "review" | "comparison";
+  reviewMode: "memory" | "baseline" | null;
   status: "queued" | "running";
   stage: string;
 };
@@ -1268,6 +1269,7 @@ function normalizeActiveJobCatalog(payload: unknown, repositoryId: string): Repo
     const prNumber = asNumber(row.pr_number);
     const prTitle = asString(row.pr_title)?.trim();
     const kind = row.kind === "review" || row.kind === "comparison" ? row.kind : null;
+    const reviewMode = row.review_mode === "memory" || row.review_mode === "baseline" ? row.review_mode : null;
     const status = row.status === "queued" || row.status === "running" ? row.status : null;
     const stage = asString(row.stage)?.trim();
     const createdAt = normalizeJobTimestamp(row.created_at);
@@ -1276,10 +1278,11 @@ function normalizeActiveJobCatalog(payload: unknown, repositoryId: string): Repo
       || !prId || prId.length > MAX_PULL_REQUEST_ID_LENGTH || !SAFE_REPOSITORY_ID.test(prId)
       || prNumber === undefined || !Number.isInteger(prNumber) || prNumber < 1
       || !prTitle || prTitle.length > MAX_PULL_REQUEST_TITLE_LENGTH
-      || !kind || !status || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
+      || !kind || (kind === "review" && !reviewMode) || (kind === "comparison" && row.review_mode !== null)
+      || !status || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
       || !validActiveStage(kind, status, stage)
       || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)) return null;
-    return { jobId, prId, prNumber, prTitle, kind, status, stage, createdAt, updatedAt };
+    return { jobId, prId, prNumber, prTitle, kind, reviewMode, status, stage, createdAt, updatedAt };
   });
   if (jobs.some((job) => job === null)) {
     throw new InvalidActiveJobCatalogError("The active-work summary failed identity validation.");

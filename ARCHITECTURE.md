@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Repository active-work summaries include each review's persisted memory mode. The workspace validates the mode and displays it alongside the job stage; comparisons carry a null mode.
+
 > Job status responses include the persisted review mode. Polling binds it to the requested or first observed mode and checks the final result against it.
 
 > Creation, active discovery, repository summaries and status polling share the same running-stage compatibility check.

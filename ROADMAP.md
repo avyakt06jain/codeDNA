@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Active-work summaries distinguish memory-assisted and baseline reviews using the persisted job mode. Local tests cover the labels and invalid modes.
+
 > Review job status now carries mode identity, allowing the workspace to reject mode changes before accepting a result.
 
 > All job discovery and creation responses now validate stage compatibility. Local workspace tests cover contradictory and unknown stages.

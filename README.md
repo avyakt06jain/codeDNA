@@ -1,5 +1,7 @@
 # CodeDNA
 
+The overview labels active reviews as memory-assisted or baseline and shows their persisted stage. The summary is read-only.
+
 Review polling checks the persisted job mode against the requested or recovered mode and the final result.
 
 Job creation and active-work discovery validate stage compatibility before reattaching to work.

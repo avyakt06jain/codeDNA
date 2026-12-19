@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Active-work summaries display validated review modes alongside job stages.
+
 - 2026-12-19: Review job status includes mode identity, which polling binds to the final result.
 
 - 2026-12-19: Creation and active-job discovery validate stage compatibility consistently with polling.
@@ -1732,6 +1734,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Label active review modes
+
+- Repository active-work summaries include the persisted review mode. The overview validates and labels memory-assisted and baseline reviews; comparisons carry null.
+- Backend pytest passed 166 tests; frontend Vitest passed 347 tests and the production build passed. No live provider calls were made.
+- The idle local API was restarted with Hindsight autostart disabled. Health reports `autostart_disabled`; the frontend returned HTTP 200.
+- Next, verify live providers with an authorized local configuration.
 
 ### 2026-12-19 — Bind review job mode
 

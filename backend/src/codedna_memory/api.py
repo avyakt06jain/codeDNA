@@ -612,6 +612,7 @@ def create_app(
                         "pr_number": pull_request.number,
                         "pr_title": pull_request.title,
                         "kind": job.kind,
+                        "review_mode": ("memory" if job.memory_enabled else "baseline") if job.kind == "review" else None,
                         "status": job.status,
                         "stage": job.stage,
                         **_job_timestamps(job),

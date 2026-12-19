@@ -260,7 +260,7 @@ export function OverviewPage() {
               <li key={job.jobId}>
                 <div>
                   <Link to={`/repos/${repoId}/prs/${job.prId}`}>PR #{job.prNumber}: {job.prTitle}</Link>
-                  <p>{job.kind === "comparison" ? "Memory Lab comparison" : "Code review"} · {job.status} · {job.stage.replaceAll("_", " ")}</p>
+                  <p>{job.kind === "comparison" ? "Memory Lab comparison" : job.reviewMode === "memory" ? "Memory-assisted review" : "Baseline review"} · {job.status} · {job.stage.replaceAll("_", " ")}</p>
                 </div>
                 <ActiveJobDetails
                   jobId={job.jobId}
