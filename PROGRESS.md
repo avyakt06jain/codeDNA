@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Active-work refreshes validate continuing job identity and progression.
+
 - 2026-12-19: Active-work summaries display validated review modes alongside job stages.
 
 - 2026-12-19: Review job status includes mode identity, which polling binds to the final result.
@@ -1734,6 +1736,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Validate active-work progression
+
+- The overview checks continuing job identity, timestamps and stage progression across read-only summary refreshes. Refreshes are single-flight.
+- Backend pytest passed 166 tests; frontend Vitest passed 354 tests and the production build passed. Focused active-summary tests passed 8 checks after the single-flight change.
+- No live provider calls were made. The local API remains configured with Hindsight autostart disabled.
+- Next, verify live providers with an authorized local configuration.
 
 ### 2026-12-19 — Label active review modes
 

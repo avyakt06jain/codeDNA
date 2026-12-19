@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, isTransientRequestError, type Decision, type PullRequestSummary, type RepositoryActiveJob, type Summary } from "../api";
+import { api, isTransientRequestError, validateRepositoryActiveProgress, type Decision, type PullRequestSummary, type RepositoryActiveJob, type Summary } from "../api";
 import { ActiveJobDetails } from "../components/ActiveJobDetails";
 import { EmptyNote, ErrorNote, LoadingNote } from "../components/Status";
 import { designStatus, formatWhen, recentPullRequests, sourceLabel, statValue } from "../text";
@@ -96,6 +96,8 @@ export function OverviewPage() {
     let consecutiveFailures = 0;
     let waitingForVisibility = false;
     let visibilityResumeEnabled = true;
+    let refreshing = false;
+    let previousJobs: RepositoryActiveJob[] = [];
     setActiveJobs([]);
     setActiveJobsError("");
     setActiveJobsCheckedAt(undefined);
@@ -129,9 +131,13 @@ export function OverviewPage() {
     }
 
     async function refresh() {
+      if (refreshing || cancelled) return;
+      refreshing = true;
       try {
         const rows = await api.repositoryActiveJobs(repoId);
         if (cancelled) return;
+        validateRepositoryActiveProgress(previousJobs, rows);
+        previousJobs = rows;
         consecutiveFailures = 0;
         visibilityResumeEnabled = true;
         setActiveJobs(rows);
@@ -166,6 +172,8 @@ export function OverviewPage() {
           manualRetryPending.current = false;
           setPendingFocus("retry");
         }
+      } finally {
+        refreshing = false;
       }
     }
 

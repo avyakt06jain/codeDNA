@@ -293,6 +293,7 @@ function installFetch(options?: {
   repositoryActiveJobsCompleteAfter?: number;
   repositoryActiveJobFailures?: number;
   repositoryActiveJobPayload?: unknown;
+  repositoryActiveJobSnapshots?: unknown[];
   reusedReviewStart?: boolean;
   reviewCreationPayload?: unknown;
   reviewCreationHangs?: boolean;
@@ -406,6 +407,10 @@ function installFetch(options?: {
     }
     if (path === "/api/repositories/repo-acme-commerce/review-jobs/active") {
       repositoryActiveJobReads += 1;
+      if (options?.repositoryActiveJobSnapshots) {
+        const snapshots = options.repositoryActiveJobSnapshots;
+        return json(snapshots[Math.min(repositoryActiveJobReads - 1, snapshots.length - 1)]);
+      }
       if (options?.repositoryActiveJobPayload !== undefined) return json(options.repositoryActiveJobPayload);
       if (repositoryActiveJobFailures > 0) {
         repositoryActiveJobFailures -= 1;
@@ -2493,6 +2498,46 @@ it("refreshes the overview only while active work remains", async () => {
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/repositories/repo-acme-commerce/review-jobs/active"))).toHaveLength(2);
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/review-jobs/job-cmp"))).toHaveLength(0);
+});
+
+it.each([
+  ["stage regression", { stage: "recalling_memory" }],
+  ["timestamp regression", { updated_at: new Date(Date.parse(jobUpdatedAt) - 1).toISOString() }],
+  ["creation time change", { created_at: new Date(Date.parse(jobCreatedAt) + 1).toISOString() }],
+  ["PR identity change", { pr_id: "pr-acme-120" }],
+  ["kind change", { kind: "review", review_mode: "memory" }],
+] as const)("rejects active-summary %s across refreshes", async (_label, changes) => {
+  const next = {
+    ...repositoryActiveJob,
+    updated_at: new Date(Date.parse(jobUpdatedAt) + 1000).toISOString(),
+    ...changes,
+  };
+  const fetchMock = installFetch({ repositoryActiveJobSnapshots: [[repositoryActiveJob], [next]] });
+  renderAt("/");
+  expect(await screen.findByRole("region", { name: "Active work" })).toBeTruthy();
+  expect(await screen.findByText("Active work is unavailable.")).toBeTruthy();
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
+it("rejects a changed review mode across active-summary refreshes", async () => {
+  const first = { ...repositoryActiveJob, kind: "review", review_mode: "memory" };
+  const next = { ...first, review_mode: "baseline", updated_at: new Date(Date.parse(jobUpdatedAt) + 1000).toISOString() };
+  const fetchMock = installFetch({ repositoryActiveJobSnapshots: [[first], [next]] });
+  renderAt("/");
+  expect(await screen.findByText(/Memory-assisted review · running/i)).toBeTruthy();
+  expect(await screen.findByText("Active work is unavailable.")).toBeTruthy();
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
+it("accepts forward progress in the active summary", async () => {
+  const first = { ...repositoryActiveJob, stage: "recalling_memory" };
+  const next = { ...repositoryActiveJob, updated_at: new Date(Date.parse(jobUpdatedAt) + 1000).toISOString() };
+  const fetchMock = installFetch({ repositoryActiveJobSnapshots: [[first], [next], []] });
+  renderAt("/");
+  expect(await screen.findByText(/Memory Lab comparison · running · recalling memory/i)).toBeTruthy();
+  expect(await screen.findByText(/Memory Lab comparison · running · generating memory review/i)).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Active work" })).toBeNull());
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 
 it("pauses active-summary polling while hidden and checks once when visible", async () => {

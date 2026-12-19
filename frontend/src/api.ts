@@ -203,7 +203,9 @@ export type ActiveJob = JobTiming & {
   reviewMode?: "memory" | "baseline";
 };
 
-export type RepositoryActiveJob = JobTiming & {
+export type RepositoryActiveJob = {
+  createdAt: string;
+  updatedAt: string;
   jobId: string;
   prId: string;
   prNumber: number;
@@ -770,6 +772,11 @@ function validateJobProgress(
     createdAt: job.created_at!,
     updatedAt: job.updated_at!,
   };
+  validateProgressTransition(current, previous);
+  return current;
+}
+
+function validateProgressTransition(current: JobProgress, previous: JobProgress | null): void {
   if (previous) {
     const rank = { queued: 0, running: 1, complete: 2, failed: 2 } as const;
     const stateChanged = current.status !== previous.status || current.stage !== previous.stage;
@@ -784,7 +791,26 @@ function validateJobProgress(
       throw new InvalidJobStatusResponseError("The job status response failed progression validation.");
     }
   }
-  return current;
+}
+
+export function validateRepositoryActiveProgress(
+  previous: RepositoryActiveJob[],
+  current: RepositoryActiveJob[],
+): void {
+  const byId = new Map(previous.map((job) => [job.jobId, job]));
+  for (const job of current) {
+    const prior = byId.get(job.jobId);
+    if (!prior) continue;
+    if (prior.prId !== job.prId || prior.prNumber !== job.prNumber
+      || prior.kind !== job.kind || prior.reviewMode !== job.reviewMode) {
+      throw new InvalidActiveJobCatalogError("The active-work summary changed job identity.");
+    }
+    try {
+      validateProgressTransition(job, prior);
+    } catch {
+      throw new InvalidActiveJobCatalogError("The active-work summary regressed job progress.");
+    }
+  }
 }
 
 function validateInitialJobTiming(
