@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Synchronous reviews now redact unexpected provider failures across exception types. Local tests cover construction, generation and recall.
+
 > Recall timeouts are distinguished from model failures. Local tests cover job, synchronous and workspace behavior; live timeout behavior remains unverified.
 
 > Review requests now have an explicit HTTP timeout and report model timeouts to the workspace. Offline tests cover worker and synchronous failure paths.

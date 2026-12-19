@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -30,6 +31,8 @@ from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseErr
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
 from .review_service import ReviewService, decision_is_historical, serialize_review
+
+logger = logging.getLogger(__name__)
 
 
 def _load_environment() -> None:
@@ -481,7 +484,7 @@ def create_app(
                     factory = memory_client_factory or shared_memory_client
                     with factory() as client:
                         if client is None:
-                            raise HTTPException(503, "hindsight_unavailable")
+                            raise ValueError("hindsight_unavailable")
                         run = ReviewService(session, model).run(pr_id=pr_id, memory_client=client)
                 else:
                     run = ReviewService(session, model).run(pr_id=pr_id, memory_client=None)
@@ -500,6 +503,9 @@ def create_app(
                 raise HTTPException(422, code) from None
             if code == "hindsight_unavailable":
                 raise HTTPException(503, code) from None
+            raise HTTPException(503, "review_service_unavailable") from None
+        except Exception:
+            logger.warning("Synchronous review service failed")
             raise HTTPException(503, "review_service_unavailable") from None
         finally:
             close_review_model(model)

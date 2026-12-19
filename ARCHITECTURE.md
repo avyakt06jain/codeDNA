@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Unexpected synchronous review failures return a safe HTTP 503 and log a generic warning without provider exception details.
+
 > Hindsight recall timeouts become a safe `hindsight_recall_timeout` error in review jobs and synchronous responses. The workspace offers an explicit new attempt.
 
 > Gemini review HTTP requests use a 45-second timeout with SDK retries disabled. The adapter retains its bounded 429/503 retries and reports timeouts as a safe job error.

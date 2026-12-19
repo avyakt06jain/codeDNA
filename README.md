@@ -1,5 +1,7 @@
 # CodeDNA
 
+Unexpected synchronous review failures return a safe service-unavailable response. Review jobs remain the workspace's observable execution path.
+
 Memory-assisted reviews report a recall timeout when the Hindsight request times out. Start a new review explicitly when the service is ready.
 
 Review jobs report model timeouts and offer a manual retry when the user is ready. The adapter configures a 45-second HTTP request timeout.

@@ -200,15 +200,16 @@ def test_http_contract_lists_fixture_and_runs_baseline(tmp_path: Path):
 
 
 @pytest.mark.parametrize("failure_at", ["construction", "generation"])
-def test_sync_review_does_not_expose_provider_value_errors(tmp_path: Path, failure_at):
+@pytest.mark.parametrize("error_type", [ValueError, RuntimeError, OSError])
+def test_sync_review_does_not_expose_provider_errors(tmp_path: Path, failure_at, error_type, caplog):
     class FailingModel(FakeModel):
         def generate(self, parsed, evidence):
-            raise ValueError("private provider credential")
+            raise error_type("private provider credential")
 
     url = f"sqlite:///{tmp_path / 'provider-error.sqlite3'}"
     def factory():
         if failure_at == "construction":
-            raise ValueError("private provider credential")
+            raise error_type("private provider credential")
         return FailingModel()
 
     app = create_app(database_url=url, model_factory=factory)
@@ -216,6 +217,26 @@ def test_sync_review_does_not_expose_provider_value_errors(tmp_path: Path, failu
     with pytest.raises(HTTPException) as error:
         route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=False))
     assert (error.value.status_code, error.value.detail) == (503, "review_service_unavailable")
+    assert "private provider credential" not in caplog.text
+    with session_factory(create_database_engine(url))() as session:
+        assert session.scalars(select(ReviewRun)).all() == []
+
+
+def test_sync_review_redacts_unexpected_recall_errors(tmp_path: Path, caplog):
+    class FailingMemory:
+        def recall(self, **kwargs):
+            raise OSError("private recall transport details")
+
+    url = f"sqlite:///{tmp_path / 'recall-error.sqlite3'}"
+    app = create_app(
+        database_url=url, model_factory=FakeModel,
+        memory_client_factory=lambda: nullcontext(FailingMemory()),
+    )
+    route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/prs/{pr_id}/reviews")
+    with pytest.raises(HTTPException) as error:
+        route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=True))
+    assert (error.value.status_code, error.value.detail) == (503, "review_service_unavailable")
+    assert "private recall transport details" not in caplog.text
     with session_factory(create_database_engine(url))() as session:
         assert session.scalars(select(ReviewRun)).all() == []
 
