@@ -39,6 +39,15 @@ from .constants import (
     WAREHOUSE_PR_ID,
     WAREHOUSE_REPOSITORY_ID,
     WAREHOUSE_REPOSITORY_SLUG,
+    NOTIFICATIONS_BANK_ID,
+    NOTIFICATIONS_CANDIDATE_PR_DIFF,
+    NOTIFICATIONS_CANDIDATE_PR_ID,
+    NOTIFICATIONS_DECISION_ID,
+    NOTIFICATIONS_DOCUMENT_ID,
+    NOTIFICATIONS_PR_DIFF,
+    NOTIFICATIONS_PR_ID,
+    NOTIFICATIONS_REPOSITORY_ID,
+    NOTIFICATIONS_REPOSITORY_SLUG,
     CANDIDATE_PR_DIFF,
     CANDIDATE_PR_ID,
     DECISION_ID,
@@ -159,6 +168,11 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(Repository(
             id=WAREHOUSE_REPOSITORY_ID, slug=WAREHOUSE_REPOSITORY_SLUG,
             display_name="Warehouse Service (synthetic)", hindsight_bank_id=WAREHOUSE_BANK_ID,
+        ))
+    if session.get(Repository, NOTIFICATIONS_REPOSITORY_ID) is None:
+        session.add(Repository(
+            id=NOTIFICATIONS_REPOSITORY_ID, slug=NOTIFICATIONS_REPOSITORY_SLUG,
+            display_name="Notifications Service (synthetic)", hindsight_bank_id=NOTIFICATIONS_BANK_ID,
         ))
     session.flush()
 
@@ -390,6 +404,36 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(MemoryDocument(
             document_id=WAREHOUSE_DOCUMENT_ID, repository_id=WAREHOUSE_REPOSITORY_ID,
             decision_id=WAREHOUSE_DECISION_ID, bank_id=WAREHOUSE_BANK_ID, ingestion_status="pending",
+        ))
+    if session.get(PullRequest, NOTIFICATIONS_PR_ID) is None:
+        session.add(PullRequest(
+            id=NOTIFICATIONS_PR_ID, repository_id=NOTIFICATIONS_REPOSITORY_ID, number=21,
+            title="Persist delivery events with notification state",
+            description="Synthetic historical notifications-service review.",
+            diff_text=NOTIFICATIONS_PR_DIFF, created_at=datetime(2026, 10, 21, tzinfo=timezone.utc),
+        ))
+    if session.get(PullRequest, NOTIFICATIONS_CANDIDATE_PR_ID) is None:
+        session.add(PullRequest(
+            id=NOTIFICATIONS_CANDIDATE_PR_ID, repository_id=NOTIFICATIONS_REPOSITORY_ID, number=56,
+            title="Issue receipt notifications", description="Synthetic held-out receipt candidate.",
+            diff_text=NOTIFICATIONS_CANDIDATE_PR_DIFF, created_at=datetime(2026, 10, 29, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(Decision, NOTIFICATIONS_DECISION_ID) is None:
+        session.add(Decision(
+            id=NOTIFICATIONS_DECISION_ID, repository_id=NOTIFICATIONS_REPOSITORY_ID,
+            source_pr_id=NOTIFICATIONS_PR_ID, title="Delivery events require a transactional outbox",
+            rule_text="Write delivery events to the notification outbox in the same transaction as the business state.",
+            rationale="Publishing before commit can deliver notifications for rolled-back records or lose events on failure.",
+            scope_json=json.dumps({"paths": ["src/notifications/**"], "operations": ["notification delivery"]}, sort_keys=True),
+            authority="reviewer_confirmed", status="active",
+            effective_at=datetime(2026, 10, 21, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(MemoryDocument, NOTIFICATIONS_DOCUMENT_ID) is None:
+        session.add(MemoryDocument(
+            document_id=NOTIFICATIONS_DOCUMENT_ID, repository_id=NOTIFICATIONS_REPOSITORY_ID,
+            decision_id=NOTIFICATIONS_DECISION_ID, bank_id=NOTIFICATIONS_BANK_ID, ingestion_status="pending",
         ))
     session.commit()
 

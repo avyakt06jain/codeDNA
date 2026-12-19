@@ -26,6 +26,14 @@ WAREHOUSE_CANDIDATE_PR_ID = "pr-warehouse-47"
 WAREHOUSE_DECISION_ID = "DEC-0418"
 WAREHOUSE_DOCUMENT_ID = "decision-DEC-0418"
 
+NOTIFICATIONS_REPOSITORY_ID = "repo-notifications-service"
+NOTIFICATIONS_REPOSITORY_SLUG = "notifications-service"
+NOTIFICATIONS_BANK_ID = "codedna-repo-notifications-service"
+NOTIFICATIONS_PR_ID = "pr-notifications-21"
+NOTIFICATIONS_CANDIDATE_PR_ID = "pr-notifications-56"
+NOTIFICATIONS_DECISION_ID = "DEC-0521"
+NOTIFICATIONS_DOCUMENT_ID = "decision-DEC-0521"
+
 SOURCE_PR_ID = "pr-acme-42"
 CANDIDATE_PR_ID = "pr-acme-87"
 DECISION_ID = "DEC-0042"
@@ -43,6 +51,7 @@ EVALUATION_CASE_SPECS = (
     (ANALYTICS_CANDIDATE_PR_ID, ANALYTICS_DECISION_ID),
     (BILLING_CANDIDATE_PR_ID, BILLING_DECISION_ID),
     (WAREHOUSE_CANDIDATE_PR_ID, WAREHOUSE_DECISION_ID),
+    (NOTIFICATIONS_CANDIDATE_PR_ID, NOTIFICATIONS_DECISION_ID),
 )
 SHIPPING_DECISION_TITLE = "Shipment transitions use the shipping workflow"
 SHIPPING_DECISION_RULE = "Use OrderWorkflow.shipOrder() for transitions to shipped."
@@ -158,6 +167,30 @@ WAREHOUSE_CANDIDATE_PR_DIFF = "\n".join([
     "+    throw new Error(\"Insufficient stock\");",
     "+  }",
     "+  return db.stock.update({ where: { sku }, data: { available: stock.available - quantity } });",
+    " }",
+]) + "\n"
+
+NOTIFICATIONS_PR_DIFF = "\n".join([
+    "--- a/src/notifications/send.ts",
+    "+++ b/src/notifications/send.ts",
+    "@@ -1,3 +1,6 @@",
+    " export async function sendNotice(notice: Notice) {",
+    "-  await queue.publish(notice);",
+    "+  await db.$transaction(async tx => {",
+    "+    await tx.notificationOutbox.create({ data: notice });",
+    "+    await tx.deliveryState.update({ where: { id: notice.id }, data: { queued: true } });",
+    "+  });",
+    " }",
+]) + "\n"
+
+NOTIFICATIONS_CANDIDATE_PR_DIFF = "\n".join([
+    "--- a/src/notifications/receipts.ts",
+    "+++ b/src/notifications/receipts.ts",
+    "@@ -1,3 +1,4 @@",
+    " export async function issueReceipt(receipt: Receipt) {",
+    "-  return null;",
+    "+  await db.receipt.create({ data: receipt });",
+    "+  await queue.publish(receipt);",
     " }",
 ]) + "\n"
 

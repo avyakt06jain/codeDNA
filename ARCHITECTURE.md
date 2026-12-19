@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> A fifth synthetic evaluation case isolates Notifications Service PR #21 and held-out PR #56 in its own bank. The candidate and recall query omit the transactional outbox rule. Live provider verification is pending.
+
 > Application health counts failed memory documents across repositories from SQLite. The workspace surfaces the count without initiating retention.
 
 > Health exposes a bounded Hindsight unavailability reason for disabled autostart, missing configuration, or startup failure. Provider exception text is never returned.

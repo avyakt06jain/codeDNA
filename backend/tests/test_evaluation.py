@@ -7,6 +7,12 @@ import pytest
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import (
+    NOTIFICATIONS_BANK_ID,
+    NOTIFICATIONS_CANDIDATE_PR_DIFF,
+    NOTIFICATIONS_CANDIDATE_PR_ID,
+    NOTIFICATIONS_DECISION_ID,
+    NOTIFICATIONS_DOCUMENT_ID,
+    NOTIFICATIONS_PR_ID,
     WAREHOUSE_BANK_ID,
     WAREHOUSE_CANDIDATE_PR_DIFF,
     WAREHOUSE_CANDIDATE_PR_ID,
@@ -435,6 +441,37 @@ def test_billing_fixture_is_held_out_and_repository_isolated(tmp_path):
     route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/evaluation-cases")
     case = next(item for item in route() if item["candidate_pr_id"] == BILLING_CANDIDATE_PR_ID)
     assert case["decision_id"] == BILLING_DECISION_ID
+    assert case["latest_evaluation"] is None
+
+
+def test_notifications_fixture_is_held_out_and_repository_isolated(tmp_path):
+    parsed = parse_unified_diff(NOTIFICATIONS_CANDIDATE_PR_DIFF)
+    query = build_memory_query(parsed)
+    assert "event delivery" in query
+    for answer in ("outbox", "transaction", NOTIFICATIONS_DECISION_ID, NOTIFICATIONS_DOCUMENT_ID, NOTIFICATIONS_PR_ID):
+        assert answer.lower() not in f"{NOTIFICATIONS_CANDIDATE_PR_DIFF} {query}".lower()
+    url = f"sqlite:///{tmp_path / 'notifications-fixture.sqlite3'}"
+    app = create_app(database_url=url)
+    with session_factory(create_database_engine(url))() as session:
+        candidate = session.get(PullRequest, NOTIFICATIONS_CANDIDATE_PR_ID)
+        document = session.get(MemoryDocument, NOTIFICATIONS_DOCUMENT_ID)
+        assert candidate.repository_id == "repo-notifications-service"
+        assert document.bank_id == NOTIFICATIONS_BANK_ID
+        document.ingestion_status = "ready"
+        session.commit()
+        fact = SimpleNamespace(
+            id="test-notifications-fact", document_id=NOTIFICATIONS_DOCUMENT_ID, chunk_id=None,
+            metadata={"repository_id": candidate.repository_id, "repository_slug": "notifications-service",
+                      "decision_id": NOTIFICATIONS_DECISION_ID, "source_pr_id": NOTIFICATIONS_PR_ID,
+                      "authority": "reviewer_confirmed", "fixture_type": "synthetic"},
+        )
+        assert validate_recalled_fact(session, repository_slug="notifications-service", fact=fact).decision_id == NOTIFICATIONS_DECISION_ID
+        with pytest.raises(ProvenanceError):
+            validate_recalled_fact(session, repository_slug="warehouse-service", fact=fact)
+    catalog = next(route.endpoint for route in app.routes if getattr(route, "path", None) == "/api/evaluation-cases")
+    case = next(item for item in catalog() if item["candidate_pr_id"] == NOTIFICATIONS_CANDIDATE_PR_ID)
+    assert case["source_pr_id"] == NOTIFICATIONS_PR_ID
+    assert case["decision_id"] == NOTIFICATIONS_DECISION_ID
     assert case["latest_evaluation"] is None
 
 

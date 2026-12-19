@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from codedna_memory.constants import ANALYTICS_DOCUMENT_ID, BILLING_DOCUMENT_ID, DOCUMENT_ID, WAREHOUSE_DOCUMENT_ID
+from codedna_memory.constants import ANALYTICS_DOCUMENT_ID, BILLING_DOCUMENT_ID, DOCUMENT_ID, WAREHOUSE_DOCUMENT_ID, NOTIFICATIONS_DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.hindsight_runtime import SharedHindsightRuntime, boot_hindsight_server, retain_outstanding_documents, shared_memory_client
 from codedna_memory.hindsight_service import HindsightMemoryService
@@ -45,6 +45,7 @@ def test_startup_retries_interrupted_retains_without_reprocessing_ready_document
         session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
         session.get(MemoryDocument, BILLING_DOCUMENT_ID).ingestion_status = "failed"
         session.get(MemoryDocument, WAREHOUSE_DOCUMENT_ID).ingestion_status = "ready"
+        session.get(MemoryDocument, NOTIFICATIONS_DOCUMENT_ID).ingestion_status = "ready"
         session.commit()
 
         class Client:
@@ -87,10 +88,10 @@ def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeyp
         monkeypatch.setattr(HindsightMemoryService, "retain_decision", fail_first)
         client = type("Client", (), {"retain": lambda self, **kwargs: object()})()
         retain_outstanding_documents(session, client)
-        assert len(calls) == 4
+        assert len(calls) == 5
         assert session.get(MemoryDocument, "invalid-document") is None
         assert session.get(MemoryDocument, DOCUMENT_ID) is not None
-        assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 3
+        assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 4
 
 
 def test_health_counts_failed_memory_documents(tmp_path):

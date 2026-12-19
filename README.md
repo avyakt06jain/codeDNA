@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab includes a synthetic Notifications Service case on delivery consistency. Its isolated bank and held-out candidate are verified offline; live provider results remain unverified.
+
 The workspace reports failed memory retention across repositories. Inspect document status in Team DNA for the affected decisions.
 
 The workspace explains unavailable Hindsight startup using a safe reason when the API supplies one. A failed initialization requires checking local setup before restarting the API.

@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Memory Lab includes a fifth isolated synthetic Notifications Service fixture, verified offline.
+
 - 2026-12-19: Workspace health exposes failed memory retention counts across repositories.
 
 - 2026-12-19: Health reports safe reasons for unavailable Hindsight startup in the workspace.
@@ -1714,6 +1716,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Add Notifications Service evaluation fixture
+- Seed an isolated synthetic history and held-out receipt candidate, with a transactional delivery decision and answer-free recall query. Include its bank in explicit demo reset.
+- Backend pytest passed 155 tests. Frontend Vitest passed 328 tests and the production build passed. No provider calls were made; live verification remains pending.
 
 ### 2026-12-19 — Surface failed memory retention
 - Health counts failed documents across repositories and the workspace directs users to Team DNA.

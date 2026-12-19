@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Evaluation coverage includes a fifth isolated Notifications Service fixture for transactional delivery. Offline provenance and leakage checks cover it; live verification remains pending.
+
 > Workspace health now reports failed memory retention counts across repositories. Local tests cover the API and banner.
 
 > Local memory health now reports safe startup failure reasons in the workspace. Offline tests cover runtime and UI states.
