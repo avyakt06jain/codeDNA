@@ -310,11 +310,18 @@ def create_app(
     @app.get("/api/health")
     def health() -> dict[str, str | int | None]:
         runtime = get_runtime()
+        with sessions() as session:
+            failed_documents = session.scalar(
+                select(func.count()).select_from(MemoryDocument).where(
+                    MemoryDocument.ingestion_status == "failed"
+                )
+            ) or 0
         return {
             "status": "ok",
             "memory": "configured" if os.getenv("HINDSIGHT_API_LLM_API_KEY") else "unconfigured",
             "hindsight": runtime.status,
             "hindsight_reason": runtime.unavailable_reason if runtime.status == "unavailable" else None,
+            "failed_memory_documents": failed_documents,
             "interrupted_jobs": app.state.interrupted_jobs,
         }
 

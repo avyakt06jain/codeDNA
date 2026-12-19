@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Application health counts failed memory documents across repositories from SQLite. The workspace surfaces the count without initiating retention.
+
 > Health exposes a bounded Hindsight unavailability reason for disabled autostart, missing configuration, or startup failure. Provider exception text is never returned.
 
 > Stored comparisons recheck the source identity and chronology of each validated memory decision before returning results.

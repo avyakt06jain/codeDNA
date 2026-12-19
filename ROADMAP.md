@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Workspace health now reports failed memory retention counts across repositories. Local tests cover the API and banner.
+
 > Local memory health now reports safe startup failure reasons in the workspace. Offline tests cover runtime and UI states.
 
 > Comparison recovery rejects stored evidence with mismatched or future sources. Local tests cover both cases.

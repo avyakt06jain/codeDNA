@@ -93,6 +93,19 @@ def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeyp
         assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 3
 
 
+def test_health_counts_failed_memory_documents(tmp_path):
+    from codedna_memory.api import create_app
+
+    url = f"sqlite:///{tmp_path / 'health-documents.sqlite3'}"
+    app = create_app(database_url=url)
+    with session_factory(create_database_engine(url))() as session:
+        document = session.get(MemoryDocument, DOCUMENT_ID)
+        document.ingestion_status = "failed"
+        session.commit()
+    health = next(route.endpoint for route in app.routes if getattr(route, "path", None) == "/api/health")
+    assert health()["failed_memory_documents"] == 1
+
+
 def test_unavailable_runtime_reports_safe_reasons(monkeypatch):
     runtime = SharedHindsightRuntime()
     monkeypatch.setenv("CODEDNA_HINDSIGHT_AUTOSTART", "0")

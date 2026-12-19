@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Workspace health exposes failed memory retention counts across repositories.
+
 - 2026-12-19: Health reports safe reasons for unavailable Hindsight startup in the workspace.
 
 - 2026-12-19: Stored comparisons recheck historical source provenance during recovery.
@@ -1712,6 +1714,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Surface failed memory retention
+- Health counts failed documents across repositories and the workspace directs users to Team DNA.
+- Backend pytest passed 154 tests. Frontend Vitest passed 328 tests and the production build passed. No provider calls were made.
 
 ### 2026-12-19 — Explain unavailable memory startup
 - Health reports bounded startup reasons and the workspace displays safe explanations.

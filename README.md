@@ -1,5 +1,7 @@
 # CodeDNA
 
+The workspace reports failed memory retention across repositories. Inspect document status in Team DNA for the affected decisions.
+
 The workspace explains unavailable Hindsight startup using a safe reason when the API supplies one. A failed initialization requires checking local setup before restarting the API.
 
 Memory Lab rechecks historical source provenance when restoring stored comparisons.

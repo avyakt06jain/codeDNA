@@ -668,6 +668,12 @@ it("explains a disabled local memory startup without exposing provider details",
   expect(screen.getByText("Memory unavailable")).toBeTruthy();
 });
 
+it("reports failed memory retention from health", async () => {
+  installFetch({ healthPayload: { status: "ok", memory: "configured", hindsight: "ready", failed_memory_documents: 2, interrupted_jobs: 0 } });
+  renderAt("/");
+  expect(await screen.findByText(/2 memory documents failed retention/)).toBeTruthy();
+});
+
 it("accepts an explicitly unconfigured and unavailable memory runtime", async () => {
   installFetch({ healthPayload: { status: "ok", memory: "unconfigured", hindsight: "unavailable", interrupted_jobs: 0 } });
   renderAt("/");

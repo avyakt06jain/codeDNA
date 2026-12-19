@@ -176,6 +176,11 @@ export function Shell() {
             {health?.interrupted_jobs} interrupted {health?.interrupted_jobs === 1 ? "job was" : "jobs were"} marked failed after restart. Start a new review to retry safely.
           </p>
         ) : null}
+        {!healthReadFailed && (health?.failed_memory_documents ?? 0) > 0 ? (
+          <p className="recovery-banner" role="status">
+            {health?.failed_memory_documents} memory {health?.failed_memory_documents === 1 ? "document failed" : "documents failed"} retention across repositories. Inspect document status in Team DNA.
+          </p>
+        ) : null}
         <main id="main" className="workspace-body">
           <Outlet />
         </main>

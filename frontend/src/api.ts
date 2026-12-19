@@ -30,6 +30,7 @@ export type Health = {
   memory: "configured" | "unconfigured";
   hindsight: HindsightState;
   hindsight_reason?: "autostart_disabled" | "unconfigured" | "startup_failed" | null;
+  failed_memory_documents?: number;
   interrupted_jobs: number;
 };
 
@@ -1096,12 +1097,14 @@ function normalizeHealth(payload: unknown): Health {
     ? payload.hindsight : null;
   const interruptedJobs = asNumber(payload.interrupted_jobs);
   const reason = payload.hindsight_reason;
+  const failedDocuments = payload.failed_memory_documents;
   if (payload.status !== "ok"
     || (payload.memory !== "configured" && payload.memory !== "unconfigured")
     || !hindsight
     || interruptedJobs === undefined || !Number.isSafeInteger(interruptedJobs) || interruptedJobs < 0
     || (reason != null && reason !== "autostart_disabled" && reason !== "unconfigured" && reason !== "startup_failed")
     || (reason != null && hindsight !== "unavailable")
+    || (failedDocuments !== undefined && (typeof failedDocuments !== "number" || !Number.isSafeInteger(failedDocuments) || failedDocuments < 0))
     || (payload.memory === "unconfigured" && hindsight !== "unavailable")) {
     throw new InvalidHealthResponseError("The application health response failed validation.");
   }
@@ -1110,6 +1113,7 @@ function normalizeHealth(payload: unknown): Health {
     memory: payload.memory,
     hindsight,
     hindsight_reason: reason as Health["hindsight_reason"],
+    failed_memory_documents: failedDocuments as number | undefined,
     interrupted_jobs: interruptedJobs,
   };
 }
