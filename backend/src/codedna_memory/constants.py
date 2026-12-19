@@ -34,6 +34,14 @@ NOTIFICATIONS_CANDIDATE_PR_ID = "pr-notifications-56"
 NOTIFICATIONS_DECISION_ID = "DEC-0521"
 NOTIFICATIONS_DOCUMENT_ID = "decision-DEC-0521"
 
+ACCESS_REPOSITORY_ID = "repo-access-service"
+ACCESS_REPOSITORY_SLUG = "access-service"
+ACCESS_BANK_ID = "codedna-repo-access-service"
+ACCESS_PR_ID = "pr-access-30"
+ACCESS_CANDIDATE_PR_ID = "pr-access-64"
+ACCESS_DECISION_ID = "DEC-0630"
+ACCESS_DOCUMENT_ID = "decision-DEC-0630"
+
 SOURCE_PR_ID = "pr-acme-42"
 CANDIDATE_PR_ID = "pr-acme-87"
 DECISION_ID = "DEC-0042"
@@ -52,6 +60,7 @@ EVALUATION_CASE_SPECS = (
     (BILLING_CANDIDATE_PR_ID, BILLING_DECISION_ID),
     (WAREHOUSE_CANDIDATE_PR_ID, WAREHOUSE_DECISION_ID),
     (NOTIFICATIONS_CANDIDATE_PR_ID, NOTIFICATIONS_DECISION_ID),
+    (ACCESS_CANDIDATE_PR_ID, ACCESS_DECISION_ID),
 )
 SHIPPING_DECISION_TITLE = "Shipment transitions use the shipping workflow"
 SHIPPING_DECISION_RULE = "Use OrderWorkflow.shipOrder() for transitions to shipped."
@@ -191,6 +200,28 @@ NOTIFICATIONS_CANDIDATE_PR_DIFF = "\n".join([
     "-  return null;",
     "+  await db.receipt.create({ data: receipt });",
     "+  await queue.publish(receipt);",
+    " }",
+]) + "\n"
+
+ACCESS_PR_DIFF = "\n".join([
+    "--- a/src/permissions/revoke.ts",
+    "+++ b/src/permissions/revoke.ts",
+    "@@ -1,3 +1,5 @@",
+    " export async function revokeRole(userId: string, roleId: string) {",
+    "-  return db.permission.delete({ where: { userId_roleId: { userId, roleId } } });",
+    "+  const result = await permissionService.revokeRole(userId, roleId);",
+    "+  await authorizationCache.invalidate(userId);",
+    "+  return result;",
+    " }",
+]) + "\n"
+
+ACCESS_CANDIDATE_PR_DIFF = "\n".join([
+    "--- a/src/permissions/remove.ts",
+    "+++ b/src/permissions/remove.ts",
+    "@@ -1,3 +1,3 @@",
+    " export async function removePermission(userId: string, permissionId: string) {",
+    "-  return null;",
+    "+  return db.permission.delete({ where: { userId_permissionId: { userId, permissionId } } });",
     " }",
 ]) + "\n"
 

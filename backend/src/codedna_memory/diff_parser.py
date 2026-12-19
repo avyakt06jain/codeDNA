@@ -103,5 +103,7 @@ def build_memory_query(parsed: ParsedDiff) -> str:
         tokens.append("inventory reservation")
     if "queue.publish" in snippets.lower():
         tokens.append("event delivery")
+    if "db.permission." in snippets.lower():
+        tokens.append("permission mutation")
     concepts = ", ".join(tokens) if tokens else "changed behavior"
     return f"Review historical guidance relevant to {concepts} in {', '.join(parsed.files)}."

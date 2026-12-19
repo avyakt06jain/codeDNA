@@ -1,5 +1,7 @@
 # Memory Lab
 
+The sixth synthetic case uses Access Service PR #30 as history and PR #64 as the held-out permission removal candidate. The historical rule invalidates authorization cache entries. The candidate and recall query omit that answer and source identifiers. Offline tests cover provenance and isolation; live verification remains pending.
+
 The fifth synthetic case uses Notifications Service PR #21 as history and PR #56 as the held-out receipt candidate. The historical rule requires a transactional outbox. The candidate and recall query omit that answer and source identifiers. Offline tests verify provenance and bank isolation; live provider verification remains pending.
 
 Restored comparisons recheck each validated decision's source identity and chronology against the candidate. Invalid pairs are omitted from job, latest-result, and catalog responses.
@@ -18,7 +20,7 @@ Validated source counts use one fact per decision. Duplicate recalled facts rema
 
 The fourth synthetic case uses Warehouse Service PR #18 as history and PR #47 as the held-out stock allocation candidate. The separate bank contains the atomic reservation decision. The candidate and generated query omit the expected conditional update and source identifiers. Offline tests check isolation and provenance; live Hindsight/Gemini verification remains pending.
 
-The five cases are available in the catalog. The original Acme and Analytics cases have recorded live verification. Billing, Warehouse, and Notifications have offline verification only. A demo reset includes all five synthetic banks and requires explicit confirmation.
+The six cases are available in the catalog. The original Acme and Analytics cases have recorded live verification. Billing, Warehouse, Notifications, and Access have offline verification only. A demo reset includes all six synthetic banks and requires explicit confirmation.
 
 The grounded-finding guardrail requires citations on each team finding and validates all cited IDs against retrieved evidence. An uncited team finding cannot borrow another finding's citations.
 
@@ -54,6 +56,7 @@ The fixture catalog is fail closed as a collection. Rows require bounded safe re
 - Billing Service: historical PR #14 → held-out PR #38 → active `DEC-0314`.
 - Warehouse Service: historical PR #18 → held-out PR #47 → active `DEC-0418`.
 - Notifications Service: historical PR #21 → held-out PR #56 → active `DEC-0521`.
+- Access Service: historical PR #30 → held-out PR #64 → active `DEC-0630`.
 
 The analytics candidate uses locale-formatted timestamp persistence but its title, description, diff, and generated memory query omit the expected representation, decision/document IDs, and source PR ID. Repository lookup selects `codedna-repo-analytics-service`; the baseline receives no memory evidence. Both cases passed the same six guardrails against real Hindsight/Gemini. This is a count of two synthetic cases, not an accuracy benchmark.
 

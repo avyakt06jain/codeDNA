@@ -9,6 +9,15 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from .constants import (
+    ACCESS_BANK_ID,
+    ACCESS_CANDIDATE_PR_DIFF,
+    ACCESS_CANDIDATE_PR_ID,
+    ACCESS_DECISION_ID,
+    ACCESS_DOCUMENT_ID,
+    ACCESS_PR_DIFF,
+    ACCESS_PR_ID,
+    ACCESS_REPOSITORY_ID,
+    ACCESS_REPOSITORY_SLUG,
     ACME_BANK_ID,
     ACME_REPOSITORY_ID,
     ACME_REPOSITORY_SLUG,
@@ -173,6 +182,11 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(Repository(
             id=NOTIFICATIONS_REPOSITORY_ID, slug=NOTIFICATIONS_REPOSITORY_SLUG,
             display_name="Notifications Service (synthetic)", hindsight_bank_id=NOTIFICATIONS_BANK_ID,
+        ))
+    if session.get(Repository, ACCESS_REPOSITORY_ID) is None:
+        session.add(Repository(
+            id=ACCESS_REPOSITORY_ID, slug=ACCESS_REPOSITORY_SLUG,
+            display_name="Access Service (synthetic)", hindsight_bank_id=ACCESS_BANK_ID,
         ))
     session.flush()
 
@@ -434,6 +448,36 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(MemoryDocument(
             document_id=NOTIFICATIONS_DOCUMENT_ID, repository_id=NOTIFICATIONS_REPOSITORY_ID,
             decision_id=NOTIFICATIONS_DECISION_ID, bank_id=NOTIFICATIONS_BANK_ID, ingestion_status="pending",
+        ))
+    if session.get(PullRequest, ACCESS_PR_ID) is None:
+        session.add(PullRequest(
+            id=ACCESS_PR_ID, repository_id=ACCESS_REPOSITORY_ID, number=30,
+            title="Refresh authorization after role revocation",
+            description="Synthetic historical access-service review.",
+            diff_text=ACCESS_PR_DIFF, created_at=datetime(2026, 10, 22, tzinfo=timezone.utc),
+        ))
+    if session.get(PullRequest, ACCESS_CANDIDATE_PR_ID) is None:
+        session.add(PullRequest(
+            id=ACCESS_CANDIDATE_PR_ID, repository_id=ACCESS_REPOSITORY_ID, number=64,
+            title="Remove a user permission", description="Synthetic held-out access candidate.",
+            diff_text=ACCESS_CANDIDATE_PR_DIFF, created_at=datetime(2026, 10, 30, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(Decision, ACCESS_DECISION_ID) is None:
+        session.add(Decision(
+            id=ACCESS_DECISION_ID, repository_id=ACCESS_REPOSITORY_ID, source_pr_id=ACCESS_PR_ID,
+            title="Permission changes invalidate authorization cache",
+            rule_text="Invalidate the user's authorization cache after changing permissions.",
+            rationale="Cached grants can continue to authorize access after a permission is removed.",
+            scope_json=json.dumps({"paths": ["src/permissions/**"], "operations": ["permission changes"]}, sort_keys=True),
+            authority="reviewer_confirmed", status="active",
+            effective_at=datetime(2026, 10, 22, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(MemoryDocument, ACCESS_DOCUMENT_ID) is None:
+        session.add(MemoryDocument(
+            document_id=ACCESS_DOCUMENT_ID, repository_id=ACCESS_REPOSITORY_ID,
+            decision_id=ACCESS_DECISION_ID, bank_id=ACCESS_BANK_ID, ingestion_status="pending",
         ))
     session.commit()
 

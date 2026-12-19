@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab includes a synthetic Access Service case on permission changes. Its bank and held-out candidate are checked offline; live verification remains pending.
+
 The workspace rejects backward or incompatible job-stage updates without starting replacement work.
 
 Review Workspace and Memory Lab show separate memory recall and generation stages while a job is running.

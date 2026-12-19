@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> A sixth isolated synthetic evaluation case covers permission changes and authorization-cache invalidation. Its held-out candidate omits the historical answer; live verification remains pending.
+
 > The workspace validates known running job stages and rejects backward stage transitions even when timestamps advance. Polling may skip stages.
 
 > Memory-assisted jobs persist separate recall and generation stages for both reviews and comparisons. The workspace labels each stage as it is observed.

@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Access Service adds an isolated permission-cache evaluation case. Offline provenance and leakage checks cover it; live verification remains pending.
+
 > Job polling rejects unknown, incompatible and regressing running stages. Local workspace tests cover review and comparison regressions.
 
 > Background jobs now expose memory recall and memory-assisted generation separately. Local tests observe the persisted stages during both operations.

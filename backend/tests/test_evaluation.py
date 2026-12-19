@@ -7,6 +7,12 @@ import pytest
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import (
+    ACCESS_BANK_ID,
+    ACCESS_CANDIDATE_PR_DIFF,
+    ACCESS_CANDIDATE_PR_ID,
+    ACCESS_DECISION_ID,
+    ACCESS_DOCUMENT_ID,
+    ACCESS_PR_ID,
     NOTIFICATIONS_BANK_ID,
     NOTIFICATIONS_CANDIDATE_PR_DIFF,
     NOTIFICATIONS_CANDIDATE_PR_ID,
@@ -441,6 +447,36 @@ def test_billing_fixture_is_held_out_and_repository_isolated(tmp_path):
     route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/evaluation-cases")
     case = next(item for item in route() if item["candidate_pr_id"] == BILLING_CANDIDATE_PR_ID)
     assert case["decision_id"] == BILLING_DECISION_ID
+    assert case["latest_evaluation"] is None
+
+
+def test_access_fixture_is_held_out_and_repository_isolated(tmp_path):
+    query = build_memory_query(parse_unified_diff(ACCESS_CANDIDATE_PR_DIFF))
+    assert "permission mutation" in query
+    for answer in ("invalidate", "authorizationCache", "authorization cache", ACCESS_DECISION_ID, ACCESS_DOCUMENT_ID, ACCESS_PR_ID):
+        assert answer.lower() not in f"{ACCESS_CANDIDATE_PR_DIFF} {query}".lower()
+    url = f"sqlite:///{tmp_path / 'access-fixture.sqlite3'}"
+    app = create_app(database_url=url)
+    with session_factory(create_database_engine(url))() as session:
+        candidate = session.get(PullRequest, ACCESS_CANDIDATE_PR_ID)
+        document = session.get(MemoryDocument, ACCESS_DOCUMENT_ID)
+        assert candidate.repository_id == "repo-access-service"
+        assert document.bank_id == ACCESS_BANK_ID
+        document.ingestion_status = "ready"
+        session.commit()
+        fact = SimpleNamespace(
+            id="test-access-fact", document_id=ACCESS_DOCUMENT_ID, chunk_id=None,
+            metadata={"repository_id": candidate.repository_id, "repository_slug": "access-service",
+                      "decision_id": ACCESS_DECISION_ID, "source_pr_id": ACCESS_PR_ID,
+                      "authority": "reviewer_confirmed", "fixture_type": "synthetic"},
+        )
+        assert validate_recalled_fact(session, repository_slug="access-service", fact=fact).decision_id == ACCESS_DECISION_ID
+        with pytest.raises(ProvenanceError):
+            validate_recalled_fact(session, repository_slug="notifications-service", fact=fact)
+    catalog = next(route.endpoint for route in app.routes if getattr(route, "path", None) == "/api/evaluation-cases")
+    case = next(item for item in catalog() if item["candidate_pr_id"] == ACCESS_CANDIDATE_PR_ID)
+    assert case["source_pr_id"] == ACCESS_PR_ID
+    assert case["decision_id"] == ACCESS_DECISION_ID
     assert case["latest_evaluation"] is None
 
 
