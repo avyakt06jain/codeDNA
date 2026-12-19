@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Memory-assisted reviews and comparisons persist `recalling_memory` before recall and `generating_memory_review` before model generation. The comparison then reports `reviewing_baseline`. Polling may miss short stages; the latest persisted stage is available through the job endpoint. Older `recalling_and_reviewing` responses remain displayable.
+
 Health also reports the count of failed memory documents across repositories. The workspace displays a warning and directs users to Team DNA; health checks do not retry retention.
 
 The health endpoint reports a bounded `hindsight_reason` when startup is disabled, unconfigured, or fails. The workspace displays a safe explanation without provider exception text.

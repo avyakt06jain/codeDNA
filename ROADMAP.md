@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Background jobs now expose memory recall and memory-assisted generation separately. Local tests observe the persisted stages during both operations.
+
 > Synchronous reviews now redact unexpected provider failures across exception types. Local tests cover construction, generation and recall.
 
 > Recall timeouts are distinguished from model failures. Local tests cover job, synchronous and workspace behavior; live timeout behavior remains unverified.

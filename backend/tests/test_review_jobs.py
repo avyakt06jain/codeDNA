@@ -27,6 +27,42 @@ class JobModel:
         )
 
 
+@pytest.mark.parametrize("kind", ["review", "comparison"])
+def test_memory_job_reports_recall_and_generation_separately(tmp_path, kind):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'stages.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job_id = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=True, kind=kind).id
+
+    observed = []
+
+    def observe():
+        with sessions() as session:
+            job = session.get(ReviewJob, job_id)
+            observed.append((job.stage, job.updated_at))
+
+    class Memory:
+        def recall(self, **kwargs):
+            observe()
+            return SimpleNamespace(results=[], chunks={})
+
+    class Model(JobModel):
+        def generate(self, parsed, evidence):
+            observe()
+            return ReviewModelOutput(findings=[])
+
+    execute_review_job(sessions, job_id=job_id, model_factory=Model, memory_client_factory=lambda: nullcontext(Memory()))
+    assert [stage for stage, _ in observed] == [
+        "recalling_memory", "generating_memory_review",
+        *(["reviewing_baseline"] if kind == "comparison" else []),
+    ]
+    assert observed[1][1] >= observed[0][1]
+    with sessions() as session:
+        assert session.get(ReviewJob, job_id).status == "complete"
+
+
 def test_recall_timeout_is_safe_for_job_and_sync_review(tmp_path):
     class TimedOutMemory:
         def recall(self, **_kwargs):

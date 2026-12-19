@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review Workspace and Memory Lab show separate memory recall and generation stages while a job is running.
+
 Unexpected synchronous review failures return a safe service-unavailable response. Review jobs remain the workspace's observable execution path.
 
 Memory-assisted reviews report a recall timeout when the Hindsight request times out. Start a new review explicitly when the service is ready.

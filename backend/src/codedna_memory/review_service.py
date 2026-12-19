@@ -6,7 +6,7 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
 from fnmatch import fnmatchcase
-from typing import Any
+from typing import Any, Callable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -82,6 +82,7 @@ class ReviewService:
         pr_id: str,
         memory_client: Any | None,
         historical_only: bool = False,
+        on_stage: Callable[[str], None] | None = None,
     ) -> ReviewRun:
         started = time.perf_counter()
         pull_request = self._session.get(PullRequest, pr_id)
@@ -108,6 +109,8 @@ class ReviewService:
         query_ms = 0
         recall_ms = 0
         if memory_client is not None:
+            if on_stage is not None:
+                on_stage("recalling_memory")
             query_started = time.perf_counter()
             query = build_memory_query(parsed)
             query_ms = _elapsed_ms(query_started)
@@ -148,6 +151,8 @@ class ReviewService:
                 fact_by_decision[decision.id] = item["fact_id"]
             retrieval["validated_evidence"] = applicable_evidence
 
+        if memory_client is not None and on_stage is not None:
+            on_stage("generating_memory_review")
         generation_started = time.perf_counter()
         output = self._model.generate(parsed, evidence_prompt)
         generation_ms = _elapsed_ms(generation_started)

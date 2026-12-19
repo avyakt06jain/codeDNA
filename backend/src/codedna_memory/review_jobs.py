@@ -219,16 +219,20 @@ def execute_review_job(
             if (comparison or job.memory_enabled) and memory_client_factory is None:
                 raise ValueError("hindsight_unavailable")
             model = model_factory()
+
+            def report_memory_stage(stage: str) -> None:
+                job.stage = stage
+                job.updated_at = utc_now()
+                session.commit()
+
             if comparison:
                 assert memory_client_factory is not None
                 with memory_client_factory() as client:
                     if client is None:
                         raise ValueError("hindsight_unavailable")
-                    job.stage = "recalling_and_reviewing"
-                    job.updated_at = utc_now()
-                    session.commit()
                     memory_run = ReviewService(session, model).run(
-                        pr_id=job.pr_id, memory_client=client, historical_only=True
+                        pr_id=job.pr_id, memory_client=client, historical_only=True,
+                        on_stage=report_memory_stage,
                     )
                     job.review_run_id = memory_run.id
                     job.updated_at = utc_now()
@@ -249,13 +253,12 @@ def execute_review_job(
                 with memory_context as client:
                     if job.memory_enabled and client is None:
                         raise ValueError("hindsight_unavailable")
-                    job.stage = (
-                        "recalling_and_reviewing" if job.memory_enabled else "reviewing_diff"
-                    )
-                    job.updated_at = utc_now()
-                    session.commit()
+                    if not job.memory_enabled:
+                        job.stage = "reviewing_diff"
+                        job.updated_at = utc_now()
+                        session.commit()
                     run = ReviewService(session, model).run(
-                        pr_id=job.pr_id, memory_client=client
+                        pr_id=job.pr_id, memory_client=client, on_stage=report_memory_stage,
                     )
                 job.review_run_id = run.id
             job.status = "complete"

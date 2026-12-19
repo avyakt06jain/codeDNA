@@ -16,6 +16,8 @@ export const FEEDBACK_CHOICES: { id: FeedbackChoice; label: string; action: "not
 const STAGES: Record<string, string> = {
   queued: "Review queued",
   starting_hindsight: "Preparing memory",
+  recalling_memory: "Recalling team design",
+  generating_memory_review: "Generating the review with team design",
   recalling_and_reviewing: "Recalling team design and reviewing the diff",
   reviewing_diff: "Reviewing the diff",
   reconnecting: "Connection interrupted. Reconnecting to the existing review…",
@@ -30,6 +32,8 @@ const STAGES: Record<string, string> = {
 const COMPARISON_STAGES: Record<string, string> = {
   queued: "Comparison queued",
   starting_hindsight: "Preparing memory for the comparison",
+  recalling_memory: "Recalling team design for the comparison",
+  generating_memory_review: "Generating the memory-assisted review",
   recalling_and_reviewing: "Running the memory-assisted review",
   reviewing_baseline: "Running the memory-disabled review",
   reconnecting: "Connection interrupted. Reconnecting to the existing comparison…",

@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Memory-assisted jobs persist separate recall and generation stages for both reviews and comparisons. The workspace labels each stage as it is observed.
+
 > Unexpected synchronous review failures return a safe HTTP 503 and log a generic warning without provider exception details.
 
 > Hindsight recall timeouts become a safe `hindsight_recall_timeout` error in review jobs and synchronous responses. The workspace offers an explicit new attempt.

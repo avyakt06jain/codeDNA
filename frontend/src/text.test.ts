@@ -205,6 +205,10 @@ describe("memory and timings", () => {
 
   it("uses comparison-specific progress labels", () => {
     expect(comparisonStageLabel("queued")).toBe("Comparison queued");
+    expect(stageLabel("recalling_memory")).toBe("Recalling team design");
+    expect(stageLabel("generating_memory_review")).toBe("Generating the review with team design");
+    expect(comparisonStageLabel("recalling_memory")).toBe("Recalling team design for the comparison");
+    expect(comparisonStageLabel("generating_memory_review")).toBe("Generating the memory-assisted review");
     expect(comparisonStageLabel("reviewing_baseline")).toBe("Running the memory-disabled review");
     expect(comparisonStageLabel("complete")).toBe("Comparison complete");
     expect(comparisonStageLabel("comparison_restored")).toBe("Latest comparison restored");
