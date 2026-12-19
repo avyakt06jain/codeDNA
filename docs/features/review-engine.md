@@ -1,5 +1,7 @@
 # Review Engine
 
+Hindsight recall transport timeouts fail a review with `hindsight_recall_timeout`. The synchronous endpoint returns HTTP 503; background jobs retain the safe code and the workspace explains the failure. No baseline or automatic retry is started in response.
+
 The Gemini adapter configures a 45-second HTTP request timeout and disables SDK retries. Its own bounded retries handle HTTP 429/503 responses. A transport timeout fails the job with `review_model_timeout` and requires an explicit new request. The SDK's [HTTP options](https://googleapis.github.io/python-genai/genai.html) define timeout units in milliseconds.
 
 Retention accepts confirmed active and superseded decisions. Proposed and revoked decisions fail before provider calls; recall still requires an active confirmed decision for review evidence.

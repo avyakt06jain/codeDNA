@@ -1136,6 +1136,16 @@ it("accepts a correlated failed status envelope and exposes only its sanitized c
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 
+it("explains a memory recall timeout without restarting the review", async () => {
+  saveActiveJob("review", "pr-acme-87", "job-review");
+  const fetchMock = installFetch({ reviewJobPayload: completeReviewJobEnvelope({
+    status: "failed", stage: "failed", error_code: "hindsight_recall_timeout", review: undefined,
+  }) });
+  renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
+  expect((await screen.findByRole("alert")).textContent).toContain("memory recall timed out");
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
 it("explains a model timeout without restarting the review", async () => {
   saveActiveJob("review", "pr-acme-87", "job-review");
   const fetchMock = installFetch({ reviewJobPayload: completeReviewJobEnvelope({

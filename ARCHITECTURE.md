@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Hindsight recall timeouts become a safe `hindsight_recall_timeout` error in review jobs and synchronous responses. The workspace offers an explicit new attempt.
+
 > Gemini review HTTP requests use a 45-second timeout with SDK retries disabled. The adapter retains its bounded 429/503 retries and reports timeouts as a safe job error.
 
 > A fifth synthetic evaluation case isolates Notifications Service PR #21 and held-out PR #56 in its own bank. The candidate and recall query omit the transactional outbox rule. Live provider verification is pending.

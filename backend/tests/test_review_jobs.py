@@ -27,6 +27,31 @@ class JobModel:
         )
 
 
+def test_recall_timeout_is_safe_for_job_and_sync_review(tmp_path):
+    class TimedOutMemory:
+        def recall(self, **_kwargs):
+            raise TimeoutError("private transport details")
+
+    url = f"sqlite:///{tmp_path / 'recall-timeout.sqlite3'}"
+    engine = create_database_engine(url)
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job_id = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=True).id
+    factory = lambda: nullcontext(TimedOutMemory())
+    execute_review_job(sessions, job_id=job_id, model_factory=JobModel, memory_client_factory=factory)
+    with sessions() as session:
+        job = session.get(ReviewJob, job_id)
+        assert (job.status, job.error_code) == ("failed", "hindsight_recall_timeout")
+        assert session.scalars(select(ReviewRun)).all() == []
+    app = create_app(database_url=url, model_factory=JobModel, memory_client_factory=factory)
+    route = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/prs/{pr_id}/reviews")
+    with pytest.raises(HTTPException) as error:
+        route(CANDIDATE_PR_ID, ReviewRequest(memory_enabled=True))
+    assert (error.value.status_code, error.value.detail) == (503, "hindsight_recall_timeout")
+
+
 @pytest.mark.parametrize("corruption", [None, "other_pr", "other_mode", "incomplete"])
 def test_completed_review_job_only_returns_matching_run(tmp_path, corruption):
     url = f"sqlite:///{tmp_path / 'review-result.sqlite3'}"

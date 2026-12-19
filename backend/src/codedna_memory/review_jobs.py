@@ -10,6 +10,7 @@ from typing import Any, Callable
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from .hindsight_service import MemoryRecallTimeoutError
 from .models import PullRequest, Repository, ReviewJob
 from .review_model import ReviewModel, ReviewModelResponseError, ReviewModelTimeoutError, close_review_model
 from .review_service import ReviewService
@@ -284,6 +285,7 @@ def execute_review_job(
                 job.error_code = (
                     "review_model_invalid_response" if isinstance(exc, ReviewModelResponseError)
                     else "review_model_timeout" if isinstance(exc, ReviewModelTimeoutError)
+                    else "hindsight_recall_timeout" if isinstance(exc, MemoryRecallTimeoutError)
                     else code if code in PUBLIC_REVIEW_ERRORS else "review_service_unavailable"
                 )
                 job.updated_at = utc_now()

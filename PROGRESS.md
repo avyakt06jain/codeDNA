@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Review jobs distinguish Hindsight recall timeouts from model timeouts.
+
 - 2026-12-19: Review HTTP requests have a bounded timeout and report safe timeout errors.
 
 - 2026-12-19: Memory Lab includes a fifth isolated synthetic Notifications Service fixture, verified offline.
@@ -1718,6 +1720,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Identify memory recall timeouts
+- Report safe Hindsight recall timeout codes in synchronous reviews and background jobs; explain them in the workspace.
+- Backend pytest passed 158 tests. Frontend Vitest passed 330 tests and the production build passed. Local doubles only; live provider behavior remains unverified.
 
 ### 2026-12-19 — Bound review model requests
 - Configure a 45-second Gemini HTTP timeout and surface timeout failures in review jobs and the workspace.

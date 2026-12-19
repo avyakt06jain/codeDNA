@@ -23,7 +23,7 @@ from .database import (
 from .diff_parser import DiffValidationError
 from .evaluation import evaluate_comparison
 from .hindsight_runtime import get_runtime, shared_memory_client
-from .hindsight_service import MemoryRetentionError
+from .hindsight_service import MemoryRecallTimeoutError, MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
 from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
 from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, ReviewModelTimeoutError, close_review_model
@@ -490,6 +490,8 @@ def create_app(
             raise HTTPException(503, "review_model_invalid_response") from None
         except ReviewModelTimeoutError:
             raise HTTPException(503, "review_model_timeout") from None
+        except MemoryRecallTimeoutError:
+            raise HTTPException(503, "hindsight_recall_timeout") from None
         except DiffValidationError as exc:
             raise HTTPException(422, str(exc)) from None
         except ValueError as exc:

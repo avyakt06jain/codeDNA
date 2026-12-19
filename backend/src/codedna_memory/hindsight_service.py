@@ -28,6 +28,10 @@ class MemoryRetentionError(RuntimeError):
     """A retention failure with a safe public message."""
 
 
+class MemoryRecallTimeoutError(RuntimeError):
+    """A recall exceeded the client timeout."""
+
+
 class HindsightMemoryService:
     def __init__(self, session: Session, client: HindsightClient) -> None:
         self._session = session
@@ -138,15 +142,18 @@ class HindsightMemoryService:
 
     def recall_validated(self, repository_slug: str, query: str) -> dict[str, Any]:
         repository = self._repository(repository_slug)
-        response = self._client.recall(
-            bank_id=repository.hindsight_bank_id,
-            query=query,
-            types=["world", "experience"],
-            budget="mid",
-            max_tokens=2000,
-            include_chunks=True,
-            max_chunk_tokens=500,
-        )
+        try:
+            response = self._client.recall(
+                bank_id=repository.hindsight_bank_id,
+                query=query,
+                types=["world", "experience"],
+                budget="mid",
+                max_tokens=2000,
+                include_chunks=True,
+                max_chunk_tokens=500,
+            )
+        except TimeoutError:
+            raise MemoryRecallTimeoutError("hindsight_recall_timeout") from None
 
         validated: list[dict[str, Any]] = []
         rejected: list[dict[str, str]] = []

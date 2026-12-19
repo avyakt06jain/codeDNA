@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Recall timeouts are distinguished from model failures. Local tests cover job, synchronous and workspace behavior; live timeout behavior remains unverified.
+
 > Review requests now have an explicit HTTP timeout and report model timeouts to the workspace. Offline tests cover worker and synchronous failure paths.
 
 > Evaluation coverage includes a fifth isolated Notifications Service fixture for transactional delivery. Offline provenance and leakage checks cover it; live verification remains pending.

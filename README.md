@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory-assisted reviews report a recall timeout when the Hindsight request times out. Start a new review explicitly when the service is ready.
+
 Review jobs report model timeouts and offer a manual retry when the user is ready. The adapter configures a 45-second HTTP request timeout.
 
 Memory Lab includes a synthetic Notifications Service case on delivery consistency. Its isolated bank and held-out candidate are verified offline; live provider results remain unverified.
