@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Polling accepts skipped stages but rejects backward transitions and running stages incompatible with the job kind. The legacy combined memory stage remains supported. A rejected status clears the locator without replaying work.
+
 Memory-assisted reviews and comparisons persist `recalling_memory` before recall and `generating_memory_review` before model generation. The comparison then reports `reviewing_baseline`. Polling may miss short stages; the latest persisted stage is available through the job endpoint. Older `recalling_and_reviewing` responses remain displayable.
 
 Health also reports the count of failed memory documents across repositories. The workspace displays a warning and directs users to Team DNA; health checks do not retry retention.

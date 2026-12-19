@@ -742,6 +742,16 @@ type JobProgress = {
   updatedAt: string;
 };
 
+// Polls may skip stages. Legacy combined memory work overlaps recall and generation.
+const JOB_STAGE_ORDER = new Map<string, number>([
+  ["starting_hindsight", 0],
+  ["recalling_memory", 1],
+  ["recalling_and_reviewing", 1],
+  ["generating_memory_review", 2],
+  ["reviewing_diff", 2],
+  ["reviewing_baseline", 3],
+]);
+
 function validateJobProgress(
   job: ReviewJob & Record<string, unknown>,
   previous: JobProgress | null,
@@ -755,9 +765,13 @@ function validateJobProgress(
   if (previous) {
     const rank = { queued: 0, running: 1, complete: 2, failed: 2 } as const;
     const stateChanged = current.status !== previous.status || current.stage !== previous.stage;
+    const previousStage = JOB_STAGE_ORDER.get(previous.stage);
+    const currentStage = JOB_STAGE_ORDER.get(current.stage);
     if (current.createdAt !== previous.createdAt
       || Date.parse(current.updatedAt) < Date.parse(previous.updatedAt)
       || rank[current.status] < rank[previous.status]
+      || (previous.status === "running" && current.status === "running"
+        && previousStage !== undefined && currentStage !== undefined && currentStage < previousStage)
       || (stateChanged && Date.parse(current.updatedAt) <= Date.parse(previous.updatedAt))) {
       throw new InvalidJobStatusResponseError("The job status response failed progression validation.");
     }
@@ -870,6 +884,9 @@ function normalizeJobStatusResponse(
     || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)
     || (status === "queued" && stage !== "queued")
     || (status === "running" && (stage === "queued" || stage === "complete" || stage === "failed"))
+    || (status === "running" && (!JOB_STAGE_ORDER.has(stage)
+      || (expectedKind === "review" && stage === "reviewing_baseline")
+      || (expectedKind === "comparison" && stage === "reviewing_diff")))
     || (status === "complete" && (stage !== "complete" || errorCode !== null))
     || (status === "failed" && (stage !== "failed" || !errorCode || errorCode.length > 120 || !SAFE_JOB_STAGE.test(errorCode)))
     || ((status === "queued" || status === "running") && errorCode !== null)) {

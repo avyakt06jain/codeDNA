@@ -1,5 +1,7 @@
 # CodeDNA
 
+The workspace rejects backward or incompatible job-stage updates without starting replacement work.
+
 Review Workspace and Memory Lab show separate memory recall and generation stages while a job is running.
 
 Unexpected synchronous review failures return a safe service-unavailable response. Review jobs remain the workspace's observable execution path.

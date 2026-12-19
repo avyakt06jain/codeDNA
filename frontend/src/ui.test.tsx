@@ -1102,6 +1102,8 @@ it.each([
   ["an unknown status", completeReviewJobEnvelope({ status: "completed" })],
   ["an unsafe stage", completeReviewJobEnvelope({ stage: "../complete" })],
   ["a contradictory running stage", completeReviewJobEnvelope({ status: "running", stage: "complete" })],
+  ["an unknown running stage", completeReviewJobEnvelope({ status: "running", stage: "unrecognized_stage" })],
+  ["a comparison-only stage", completeReviewJobEnvelope({ status: "running", stage: "reviewing_baseline" })],
   ["reversed timestamps", completeReviewJobEnvelope({ created_at: jobUpdatedAt, updated_at: jobCreatedAt })],
   ["an error on successful state", completeReviewJobEnvelope({ error_code: "review_service_unavailable" })],
 ])("rejects a review status envelope for %s before accepting progress or results", async (_case, payload) => {
@@ -1227,6 +1229,30 @@ it("persists validated active-discovery timing before the first review poll comp
   }
   expect(await screen.findByRole("article", { name: "Direct status write skips the service" })).toBeTruthy();
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/review-jobs/active?kind=review"))).toHaveLength(1);
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
+it("rejects a memory stage regression even when the timestamp advances", async () => {
+  saveActiveJob("review", "pr-acme-87", "job-review");
+  const fetchMock = installFetch({ reviewJobPayloads: [
+    completeReviewJobEnvelope({ status: "running", stage: "generating_memory_review", updated_at: jobUpdatedAt, review: undefined }),
+    completeReviewJobEnvelope({ status: "running", stage: "recalling_memory", updated_at: jobLaterUpdatedAt, review: undefined }),
+  ] });
+  renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
+  expect((await screen.findByRole("alert", {}, { timeout: 3000 })).textContent).toContain("failed progression validation");
+  expect(loadActiveJob("review", "pr-acme-87")).toBeNull();
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
+it("rejects a comparison stage regression even when the timestamp advances", async () => {
+  saveActiveJob("comparison", "pr-acme-87", "job-cmp");
+  const fetchMock = installFetch({ comparisonJobPayloads: [
+    completeComparisonJobEnvelope({ status: "running", stage: "reviewing_baseline", updated_at: jobUpdatedAt }),
+    completeComparisonJobEnvelope({ status: "running", stage: "generating_memory_review", updated_at: jobLaterUpdatedAt }),
+  ] });
+  renderAt("/repos/repo-acme-commerce/lab");
+  expect((await screen.findByRole("alert", {}, { timeout: 3000 })).textContent).toContain("failed progression validation");
+  expect(loadActiveJob("comparison", "pr-acme-87")).toBeNull();
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 

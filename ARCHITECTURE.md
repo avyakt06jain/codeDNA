@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> The workspace validates known running job stages and rejects backward stage transitions even when timestamps advance. Polling may skip stages.
+
 > Memory-assisted jobs persist separate recall and generation stages for both reviews and comparisons. The workspace labels each stage as it is observed.
 
 > Unexpected synchronous review failures return a safe HTTP 503 and log a generic warning without provider exception details.

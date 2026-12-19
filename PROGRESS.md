@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Job polling rejects incompatible and backward running stages.
+
 - 2026-12-19: Memory-assisted jobs report recall and generation as separate persisted stages.
 
 - 2026-12-19: Unexpected synchronous review failures return a safe service-unavailable response.
@@ -1724,6 +1726,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Validate job-stage progression
+- Reject unknown, incompatible and regressing running stages during status polling. Review and comparison tests cover backward transitions.
+- Backend pytest passed 165 tests. Frontend Vitest passed 334 tests and the production build passed. No live provider calls were made.
 
 ### 2026-12-19 — Report memory job stages
 - Persist separate recall and generation stages for memory reviews and comparisons, with workspace labels.
