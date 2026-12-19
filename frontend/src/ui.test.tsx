@@ -204,6 +204,7 @@ const completeReviewJobEnvelope = (overrides: Record<string, unknown> = {}) => (
   job_id: "job-review",
   pr_id: "pr-acme-87",
   kind: "review",
+  review_mode: "memory",
   status: "complete",
   stage: "complete",
   error_code: null,
@@ -216,6 +217,7 @@ const completeComparisonJobEnvelope = (overrides: Record<string, unknown> = {}) 
   job_id: "job-cmp",
   pr_id: "pr-acme-87",
   kind: "comparison",
+  review_mode: null,
   status: "complete",
   stage: "complete",
   error_code: null,
@@ -546,6 +548,7 @@ function installFetch(options?: {
         job_id: "job-review",
         pr_id: reviewJobPrId,
         kind: "review",
+        review_mode: "memory",
         status: "complete",
         stage: "complete",
         error_code: null,
@@ -580,7 +583,7 @@ function installFetch(options?: {
       }
       if (comparisonJobPayloads.length > 0) return json(comparisonJobPayloads.shift());
       if (options?.comparisonJobPayload !== undefined) return json(options.comparisonJobPayload);
-      return json({ job_id: "job-cmp", pr_id: comparisonJobPrId, kind: "comparison", status: "complete", stage: "complete", error_code: null, created_at: jobCreatedAt, updated_at: jobUpdatedAt, comparison: withComparisonIdentity(options?.comparison) });
+      return json({ job_id: "job-cmp", pr_id: comparisonJobPrId, kind: "comparison", review_mode: null, status: "complete", stage: "complete", error_code: null, created_at: jobCreatedAt, updated_at: jobUpdatedAt, comparison: withComparisonIdentity(options?.comparison) });
     }
     if (path.endsWith("/evidence")) return json(options?.evidencePayload ?? { run_id: "run-1", decisions });
     if (path.endsWith("/feedback") && method === "POST") return json({ id: "fb-1", binding: false }, 201);
@@ -1084,7 +1087,7 @@ it("reattaches to an active review after refresh without starting another job", 
 it("uses the saved baseline mode when validating a refreshed review", async () => {
   saveActiveJob("review", "pr-acme-87", "job-review", { reviewMode: "baseline" });
   const fetchMock = installFetch({
-    reviewJobPayload: completeReviewJobEnvelope({ review: { ...review, mode: "memory" } }),
+    reviewJobPayload: completeReviewJobEnvelope({ review_mode: "baseline", review: { ...review, mode: "memory" } }),
   });
   renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
   const alert = await screen.findByRole("alert");
@@ -1240,6 +1243,18 @@ it("rejects a memory stage regression even when the timestamp advances", async (
   ] });
   renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
   expect((await screen.findByRole("alert", {}, { timeout: 3000 })).textContent).toContain("failed progression validation");
+  expect(loadActiveJob("review", "pr-acme-87")).toBeNull();
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
+it("rejects a job status that changes review mode between polls", async () => {
+  saveActiveJob("review", "pr-acme-87", "job-review");
+  const fetchMock = installFetch({ reviewJobPayloads: [
+    completeReviewJobEnvelope({ status: "running", stage: "recalling_memory", updated_at: jobUpdatedAt, review: undefined }),
+    completeReviewJobEnvelope({ status: "running", stage: "reviewing_diff", review_mode: "baseline", updated_at: jobLaterUpdatedAt, review: undefined }),
+  ] });
+  renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
+  expect((await screen.findByRole("alert", {}, { timeout: 3000 })).textContent).toContain("failed state validation");
   expect(loadActiveJob("review", "pr-acme-87")).toBeNull();
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
@@ -1561,7 +1576,7 @@ it("discovers an active review after tab storage is lost without starting anothe
 it("uses the discovered review mode when validating a cross-tab result", async () => {
   const fetchMock = installFetch({
     activeJobPayload: { ...activeReviewJobResponse, review_mode: "baseline" },
-    reviewJobPayload: completeReviewJobEnvelope({ review: { ...review, mode: "memory" } }),
+    reviewJobPayload: completeReviewJobEnvelope({ review_mode: "baseline", review: { ...review, mode: "memory" } }),
   });
   renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
   expect((await screen.findByRole("alert")).textContent).toContain("invalid correlation metadata");

@@ -555,6 +555,7 @@ def create_app(
                 "status": job.status,
                 "stage": job.stage,
                 "kind": job.kind,
+                "review_mode": ("memory" if job.memory_enabled else "baseline") if job.kind == "review" else None,
                 "error_code": job.error_code,
                 "review_run_id": job.review_run_id,
                 **_job_timestamps(job),

@@ -812,9 +812,11 @@ async function pollReviewJob(
   shouldContinue: () => boolean = () => true,
   onTiming?: (timing: JobTiming) => void,
   initialTiming: JobTiming = {},
+  expectedMode?: "memory" | "baseline",
 ): Promise<(ReviewJob & Record<string, unknown>) | null> {
   let consecutiveFailures = 0;
   let previous: JobProgress | null = null;
+  let observedMode = expectedMode;
   for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
     if (!shouldContinue()) return null;
     let job: ReviewJob & Record<string, unknown>;
@@ -824,7 +826,9 @@ async function pollReviewJob(
         jobId,
         expectedPrId,
         expectedKind,
+        observedMode,
       );
+      if (expectedKind === "review") observedMode = job.review_mode as "memory" | "baseline";
       if (!previous) validateInitialJobTiming(job, initialTiming);
       previous = validateJobProgress(job, previous);
       consecutiveFailures = 0;
@@ -876,6 +880,7 @@ function normalizeJobStatusResponse(
   expectedJobId: string,
   expectedPrId: string,
   expectedKind: "review" | "comparison",
+  expectedMode?: "memory" | "baseline",
 ): ReviewJob & Record<string, unknown> {
   if (!isRecord(payload) || jobIdFrom(payload.job_id) !== expectedJobId
     || payload.pr_id !== expectedPrId || payload.kind !== expectedKind) {
@@ -887,8 +892,11 @@ function normalizeJobStatusResponse(
   const createdAt = normalizeJobTimestamp(payload.created_at);
   const updatedAt = normalizeJobTimestamp(payload.updated_at);
   const errorCode = payload.error_code === null ? null : asString(payload.error_code)?.trim();
+  const reviewMode = payload.review_mode === "memory" || payload.review_mode === "baseline" ? payload.review_mode : null;
   if (!status || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
     || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)
+    || (expectedKind === "review" && (!reviewMode || (expectedMode !== undefined && reviewMode !== expectedMode)))
+    || (expectedKind === "comparison" && payload.review_mode !== null)
     || ((status === "queued" || status === "running") && !validActiveStage(expectedKind, status, stage))
     || (status === "complete" && (stage !== "complete" || errorCode !== null))
     || (status === "failed" && (stage !== "failed" || !errorCode || errorCode.length > 120 || !SAFE_JOB_STAGE.test(errorCode)))
@@ -900,6 +908,7 @@ function normalizeJobStatusResponse(
     job_id: expectedJobId,
     pr_id: expectedPrId,
     kind: expectedKind,
+    review_mode: reviewMode,
     status,
     stage,
     error_code: errorCode,
@@ -1037,7 +1046,7 @@ export const api = {
   async reviewJob(jobId: string, expectedPrId: string, expectedRepositoryId: string, expectedRepositorySlug: string, expectedMode: "memory" | "baseline" | undefined, onStage?: (stage: string) => void, shouldContinue?: () => boolean, onTiming?: (timing: JobTiming) => void, initialTiming?: JobTiming) {
     let job: (ReviewJob & Record<string, unknown>) | null;
     try {
-      job = await pollReviewJob(jobId, expectedPrId, "review", onStage, shouldContinue, onTiming, initialTiming);
+      job = await pollReviewJob(jobId, expectedPrId, "review", onStage, shouldContinue, onTiming, initialTiming, expectedMode);
     } catch (reason) {
       if (reason instanceof ApiRequestError && reason.status === 404) {
         throw new MissingJobError("The active review is no longer available.");
@@ -1047,7 +1056,7 @@ export const api = {
     if (!job) return null;
     if (job.status === "failed") throw jobFailure(job, "The review failed");
     if (!isRecord(job.review)) throw new TerminalJobError("The review finished without a result.");
-    const review = normalizeReviewForPr(job.review, expectedPrId, expectedRepositoryId, expectedRepositorySlug, expectedMode);
+    const review = normalizeReviewForPr(job.review, expectedPrId, expectedRepositoryId, expectedRepositorySlug, job.review_mode as "memory" | "baseline");
     if (!review) {
       throw new TerminalJobError("The review finished with invalid correlation metadata.");
     }

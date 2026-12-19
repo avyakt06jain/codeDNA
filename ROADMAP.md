@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Review job status now carries mode identity, allowing the workspace to reject mode changes before accepting a result.
+
 > All job discovery and creation responses now validate stage compatibility. Local workspace tests cover contradictory and unknown stages.
 
 > Access Service adds an isolated permission-cache evaluation case. Offline provenance and leakage checks cover it; live verification remains pending.

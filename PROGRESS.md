@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Review job status includes mode identity, which polling binds to the final result.
+
 - 2026-12-19: Creation and active-job discovery validate stage compatibility consistently with polling.
 
 - 2026-12-19: Memory Lab includes an isolated synthetic Access Service permission-cache case; live verification remains pending.
@@ -1730,6 +1732,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Bind review job mode
+
+- Job status exposes the persisted review mode. Polling checks mode continuity and validates the final result against it.
+- Backend pytest passed 166 tests. Frontend Vitest passed 342 tests and the production build passed. No live provider calls were made.
+- The local API was restarted with Hindsight autostart disabled to avoid provider calls. Health is available and reports Hindsight unavailable with reason `autostart_disabled`. The frontend returned HTTP 200.
+- Next, verify live providers only with an authorized local configuration.
 
 ### 2026-12-19 — Validate stages at every job entry point
 - Share active-stage checks across creation, discovery, repository summaries and polling. Updated test doubles to use actual comparison stages after the initial frontend run exposed stale fixtures.

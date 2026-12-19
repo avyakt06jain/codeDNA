@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+`GET /api/review-jobs/{job_id}` returns `review_mode` as `memory` or `baseline` for reviews and null for comparisons. Polling rejects a missing or changed mode and validates the result against the observed mode, including when a saved locator lacks one.
+
 Creation responses, active discovery, repository summaries and polling share a stage compatibility check. Queued work must be `queued`; running work must use a known stage compatible with its kind. Invalid responses cannot unlock a job locator.
 
 Polling accepts skipped stages but rejects backward transitions and running stages incompatible with the job kind. The legacy combined memory stage remains supported. A rejected status clears the locator without replaying work.

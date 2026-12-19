@@ -109,6 +109,7 @@ def test_completed_review_job_only_returns_matching_run(tmp_path, corruption):
         job_id = job.id
     endpoint = next(item.endpoint for item in app.routes if getattr(item, "path", None) == "/api/review-jobs/{job_id}")
     payload = endpoint(job_id)
+    assert payload["review_mode"] == "baseline"
     if corruption is None:
         assert payload["review"]["run_id"] == "review-result-test"
     else:

@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review polling checks the persisted job mode against the requested or recovered mode and the final result.
+
 Job creation and active-work discovery validate stage compatibility before reattaching to work.
 
 Memory Lab includes a synthetic Access Service case on permission changes. Its bank and held-out candidate are checked offline; live verification remains pending.

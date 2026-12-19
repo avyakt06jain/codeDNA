@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Job status responses include the persisted review mode. Polling binds it to the requested or first observed mode and checks the final result against it.
+
 > Creation, active discovery, repository summaries and status polling share the same running-stage compatibility check.
 
 > A sixth isolated synthetic evaluation case covers permission changes and authorization-cache invalidation. Its held-out candidate omits the historical answer; live verification remains pending.
