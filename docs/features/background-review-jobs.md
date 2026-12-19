@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Creation responses, active discovery, repository summaries and polling share a stage compatibility check. Queued work must be `queued`; running work must use a known stage compatible with its kind. Invalid responses cannot unlock a job locator.
+
 Polling accepts skipped stages but rejects backward transitions and running stages incompatible with the job kind. The legacy combined memory stage remains supported. A rejected status clears the locator without replaying work.
 
 Memory-assisted reviews and comparisons persist `recalling_memory` before recall and `generating_memory_review` before model generation. The comparison then reports `reviewing_baseline`. Polling may miss short stages; the latest persisted stage is available through the job endpoint. Older `recalling_and_reviewing` responses remain displayable.

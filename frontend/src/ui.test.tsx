@@ -231,7 +231,7 @@ const repositoryActiveJob = {
   pr_title: "Update order status",
   kind: "comparison",
   status: "running",
-  stage: "running_memory_review",
+  stage: "generating_memory_review",
   created_at: jobCreatedAt,
   updated_at: jobUpdatedAt,
 };
@@ -475,7 +475,7 @@ function installFetch(options?: {
         kind,
         job_id: jobId,
         status: jobId ? "running" : null,
-        stage: jobId ? "reviewing_diff" : null,
+        stage: jobId ? (kind === "comparison" ? "recalling_and_reviewing" : "reviewing_diff") : null,
         review_mode: jobId && kind === "review" ? "memory" : null,
         created_at: jobId ? jobCreatedAt : null,
         updated_at: jobId ? jobUpdatedAt : null,
@@ -1528,6 +1528,9 @@ it.each([
   ["invalid job ID", { ...activeReviewJobResponse, job_id: "review-1" }],
   ["terminal status", { ...activeReviewJobResponse, status: "complete" }],
   ["unsafe stage", { ...activeReviewJobResponse, stage: "reviewing diff" }],
+  ["unknown running stage", { ...activeReviewJobResponse, stage: "unrecognized_stage" }],
+  ["comparison-only stage", { ...activeReviewJobResponse, stage: "reviewing_baseline" }],
+  ["queued with running stage", { ...activeReviewJobResponse, status: "queued" }],
   ["missing creation time", { ...activeReviewJobResponse, created_at: null }],
   ["invalid update time", { ...activeReviewJobResponse, updated_at: "not-a-date" }],
   ["update before creation", { ...activeReviewJobResponse, updated_at: new Date(Date.parse(jobCreatedAt) - 1).toISOString() }],
@@ -1638,6 +1641,7 @@ it.each([
   ["a non-Boolean reuse flag", { pr_id: "pr-acme-87", job_id: "job-review", kind: "review", status: "queued", stage: "queued", reused: "false", created_at: "2026-10-26T10:00:00Z", updated_at: "2026-10-26T10:00:00Z" }],
   ["a terminal status", { pr_id: "pr-acme-87", job_id: "job-review", kind: "review", status: "complete", stage: "complete", reused: false, created_at: "2026-10-26T10:00:00Z", updated_at: "2026-10-26T10:00:00Z" }],
   ["an unsafe stage", { pr_id: "pr-acme-87", job_id: "job-review", kind: "review", status: "queued", stage: "../queued", reused: false, created_at: "2026-10-26T10:00:00Z", updated_at: "2026-10-26T10:00:00Z" }],
+  ["a contradictory queued stage", { pr_id: "pr-acme-87", job_id: "job-review", kind: "review", status: "queued", stage: "reviewing_diff", reused: false, created_at: "2026-10-26T10:00:00Z", updated_at: "2026-10-26T10:00:00Z" }],
   ["reversed timestamps", { pr_id: "pr-acme-87", job_id: "job-review", kind: "review", status: "queued", stage: "queued", reused: false, created_at: "2026-10-26T10:00:01Z", updated_at: "2026-10-26T10:00:00Z" }],
 ])("fails closed when a review-creation response has %s and no correlated claim", async (_case, payload) => {
   const fetchMock = installFetch({ reviewCreationPayload: payload, reviewCreationClaimVisible: false });
@@ -2379,7 +2383,7 @@ it("shows repository active work without starting or polling provider work", asy
   const section = await screen.findByRole("region", { name: "Active work" });
   expect(screen.queryByRole("region", { name: "No active work" })).toBeNull();
   expect(within(section).getByRole("link", { name: "PR #87: Update order status" })).toBeTruthy();
-  expect(within(section).getByText(/Memory Lab comparison · running · running memory review/i)).toBeTruthy();
+  expect(within(section).getByText(/Memory Lab comparison · running · generating memory review/i)).toBeTruthy();
   const lastChecked = within(section).getByText(/Last checked/i).querySelector("time");
   expect(lastChecked).toBeTruthy();
   expect(Number.isFinite(Date.parse(lastChecked?.getAttribute("datetime") ?? ""))).toBe(true);
@@ -2410,6 +2414,9 @@ it.each([
   ["terminal status", [{ ...repositoryActiveJob, status: "complete" }]],
   ["blank stage", [{ ...repositoryActiveJob, stage: " " }]],
   ["unsafe stage", [{ ...repositoryActiveJob, stage: "running memory" }]],
+  ["unknown running stage", [{ ...repositoryActiveJob, stage: "unrecognized_stage" }]],
+  ["review-only stage for comparison", [{ ...repositoryActiveJob, stage: "reviewing_diff" }]],
+  ["queued with running stage", [{ ...repositoryActiveJob, status: "queued" }]],
   ["oversized stage", [{ ...repositoryActiveJob, stage: "s".repeat(81) }]],
   ["missing creation time", [{ ...repositoryActiveJob, created_at: null }]],
   ["update before creation", [{ ...repositoryActiveJob, updated_at: new Date(Date.parse(jobCreatedAt) - 1).toISOString() }]],

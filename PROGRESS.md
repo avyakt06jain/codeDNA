@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-19: Creation and active-job discovery validate stage compatibility consistently with polling.
+
 - 2026-12-19: Memory Lab includes an isolated synthetic Access Service permission-cache case; live verification remains pending.
 
 - 2026-12-19: Job polling rejects incompatible and backward running stages.
@@ -1728,6 +1730,10 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-19 — Validate stages at every job entry point
+- Share active-stage checks across creation, discovery, repository summaries and polling. Updated test doubles to use actual comparison stages after the initial frontend run exposed stale fixtures.
+- Backend pytest passed 166 tests. Frontend Vitest passed 341 tests on rerun and the production build passed. No live provider calls were made.
 
 ### 2026-12-19 — Add Access Service evaluation fixture
 - Seed isolated synthetic history and a held-out permission-removal candidate; include its bank in the guarded demo reset.

@@ -1,5 +1,7 @@
 # CodeDNA
 
+Job creation and active-work discovery validate stage compatibility before reattaching to work.
+
 Memory Lab includes a synthetic Access Service case on permission changes. Its bank and held-out candidate are checked offline; live verification remains pending.
 
 The workspace rejects backward or incompatible job-stage updates without starting replacement work.

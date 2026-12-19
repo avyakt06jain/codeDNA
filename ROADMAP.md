@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> All job discovery and creation responses now validate stage compatibility. Local workspace tests cover contradictory and unknown stages.
+
 > Access Service adds an isolated permission-cache evaluation case. Offline provenance and leakage checks cover it; live verification remains pending.
 
 > Job polling rejects unknown, incompatible and regressing running stages. Local workspace tests cover review and comparison regressions.

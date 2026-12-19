@@ -752,6 +752,13 @@ const JOB_STAGE_ORDER = new Map<string, number>([
   ["reviewing_baseline", 3],
 ]);
 
+function validActiveStage(kind: "review" | "comparison", status: "queued" | "running", stage: string): boolean {
+  if (status === "queued") return stage === "queued";
+  return JOB_STAGE_ORDER.has(stage)
+    && !(kind === "review" && stage === "reviewing_baseline")
+    && !(kind === "comparison" && stage === "reviewing_diff");
+}
+
 function validateJobProgress(
   job: ReviewJob & Record<string, unknown>,
   previous: JobProgress | null,
@@ -882,11 +889,7 @@ function normalizeJobStatusResponse(
   const errorCode = payload.error_code === null ? null : asString(payload.error_code)?.trim();
   if (!status || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
     || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)
-    || (status === "queued" && stage !== "queued")
-    || (status === "running" && (stage === "queued" || stage === "complete" || stage === "failed"))
-    || (status === "running" && (!JOB_STAGE_ORDER.has(stage)
-      || (expectedKind === "review" && stage === "reviewing_baseline")
-      || (expectedKind === "comparison" && stage === "reviewing_diff")))
+    || ((status === "queued" || status === "running") && !validActiveStage(expectedKind, status, stage))
     || (status === "complete" && (stage !== "complete" || errorCode !== null))
     || (status === "failed" && (stage !== "failed" || !errorCode || errorCode.length > 120 || !SAFE_JOB_STAGE.test(errorCode)))
     || ((status === "queued" || status === "running") && errorCode !== null)) {
@@ -942,6 +945,7 @@ function normalizeStartedJob(
   const updatedAt = normalizeJobTimestamp(payload.updated_at);
   if (!jobId || typeof payload.reused !== "boolean" || !status
     || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
+    || !validActiveStage(expectedKind, status, stage)
     || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)) {
     throw new InvalidJobCreationResponseError("The job creation response failed correlation validation.");
   }
@@ -1264,6 +1268,7 @@ function normalizeActiveJobCatalog(payload: unknown, repositoryId: string): Repo
       || prNumber === undefined || !Number.isInteger(prNumber) || prNumber < 1
       || !prTitle || prTitle.length > MAX_PULL_REQUEST_TITLE_LENGTH
       || !kind || !status || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
+      || !validActiveStage(kind, status, stage)
       || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)) return null;
     return { jobId, prId, prNumber, prTitle, kind, status, stage, createdAt, updatedAt };
   });
@@ -1308,6 +1313,7 @@ function normalizeActiveJob(payload: unknown, expectedPrId: string, expectedKind
   const updatedAt = normalizeJobTimestamp(payload.updated_at);
   const reviewMode = payload.review_mode === "memory" || payload.review_mode === "baseline" ? payload.review_mode : null;
   if (!jobId || !status || !stage || stage.length > MAX_JOB_STAGE_LENGTH || !SAFE_JOB_STAGE.test(stage)
+    || !validActiveStage(expectedKind, status, stage)
     || !createdAt || !updatedAt || Date.parse(updatedAt) < Date.parse(createdAt)
     || (expectedKind === "review" && !reviewMode) || (expectedKind === "comparison" && payload.review_mode !== null)) {
     throw new InvalidActiveJobResponseError("The active job response failed correlation validation.");
