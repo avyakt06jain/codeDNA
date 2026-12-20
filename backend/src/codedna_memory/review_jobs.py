@@ -4,7 +4,7 @@ import logging
 import uuid
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from sqlalchemy import select, update
@@ -40,6 +40,14 @@ class ReviewJobClaim:
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def next_job_timestamp(previous: datetime) -> datetime:
+    """Advance at browser millisecond precision even if the wall clock stalls."""
+    if previous.tzinfo is not None:
+        previous = previous.astimezone(timezone.utc).replace(tzinfo=None)
+    floor = previous.replace(microsecond=(previous.microsecond // 1000) * 1000)
+    return max(utc_now(), floor + timedelta(milliseconds=1))
 
 
 def create_review_job(
@@ -173,12 +181,11 @@ def reconcile_interrupted_jobs(sessions: sessionmaker[Session]) -> int:
         ).all()
         if not jobs:
             return 0
-        reconciled_at = utc_now()
         for job in jobs:
             job.status = "failed"
             job.stage = "failed"
             job.error_code = "job_interrupted_by_restart"
-            job.updated_at = reconciled_at
+            job.updated_at = next_job_timestamp(job.updated_at)
         session.commit()
         return len(jobs)
 
@@ -206,7 +213,7 @@ def execute_review_job(
             claimed = session.execute(
                 update(ReviewJob)
                 .where(ReviewJob.id == job_id, ReviewJob.status == "queued")
-                .values(status="running", stage=stage, updated_at=utc_now())
+                .values(status="running", stage=stage, updated_at=next_job_timestamp(job.updated_at))
                 .execution_options(synchronize_session=False)
             )
             if claimed.rowcount != 1:
@@ -222,7 +229,7 @@ def execute_review_job(
 
             def report_memory_stage(stage: str) -> None:
                 job.stage = stage
-                job.updated_at = utc_now()
+                job.updated_at = next_job_timestamp(job.updated_at)
                 session.commit()
 
             if comparison:
@@ -235,10 +242,10 @@ def execute_review_job(
                         on_stage=report_memory_stage, commit=False,
                     )
                     job.review_run_id = memory_run.id
-                    job.updated_at = utc_now()
+                    job.updated_at = next_job_timestamp(job.updated_at)
                     session.commit()
                 job.stage = "reviewing_baseline"
-                job.updated_at = utc_now()
+                job.updated_at = next_job_timestamp(job.updated_at)
                 session.commit()
                 baseline_run = ReviewService(session, model).run(
                     pr_id=job.pr_id, memory_client=None, commit=False
@@ -255,7 +262,7 @@ def execute_review_job(
                         raise ValueError("hindsight_unavailable")
                     if not job.memory_enabled:
                         job.stage = "reviewing_diff"
-                        job.updated_at = utc_now()
+                        job.updated_at = next_job_timestamp(job.updated_at)
                         session.commit()
                     run = ReviewService(session, model).run(
                         pr_id=job.pr_id, memory_client=client, on_stage=report_memory_stage, commit=False,
@@ -263,19 +270,22 @@ def execute_review_job(
                 job.review_run_id = run.id
             job.status = "complete"
             job.stage = "complete"
-            job.updated_at = utc_now()
+            job.updated_at = next_job_timestamp(job.updated_at)
             session.commit()
     except Exception as exc:
         if not owns_job:
             logger.warning("Review job claim failed for %s", job_id)
             try:
                 with sessions() as session:
-                    session.execute(
-                        update(ReviewJob)
-                        .where(ReviewJob.id == job_id, ReviewJob.status == "queued")
-                        .values(status="failed", stage="failed", error_code="review_service_unavailable", updated_at=utc_now())
-                    )
-                    session.commit()
+                    pending = session.get(ReviewJob, job_id)
+                    if pending is not None and pending.status == "queued":
+                        session.execute(
+                            update(ReviewJob)
+                            .where(ReviewJob.id == job_id, ReviewJob.status == "queued")
+                            .values(status="failed", stage="failed", error_code="review_service_unavailable",
+                                    updated_at=next_job_timestamp(pending.updated_at))
+                        )
+                        session.commit()
             except Exception:
                 logger.warning("Could not record review job claim failure for %s", job_id)
             return
@@ -291,7 +301,7 @@ def execute_review_job(
                     else "hindsight_recall_timeout" if isinstance(exc, MemoryRecallTimeoutError)
                     else code if code in PUBLIC_REVIEW_ERRORS else "review_service_unavailable"
                 )
-                job.updated_at = utc_now()
+                job.updated_at = next_job_timestamp(job.updated_at)
                 session.commit()
     finally:
         close_review_model(model)

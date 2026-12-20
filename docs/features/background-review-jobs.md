@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Job transitions advance the persisted update time by at least one browser millisecond. A stalled or regressing wall clock uses the next millisecond after the previous update. This logical timestamp can temporarily lead wall time.
+
 Each completed comparison branch is linked to its job in the same transaction as the run. Standalone latest-review recovery excludes both branches of comparison jobs even if a comparison fails. Existing unlinked runs have no recorded origin and remain eligible for recovery.
 
 Across overview refreshes, a continuing job ID must retain its PR, kind, mode and creation time. Status and stage cannot move backward, timestamps cannot regress, and a changed stage requires a later update time. A violation stops the summary loop and offers a read-only retry.

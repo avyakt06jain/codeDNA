@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Job updates advance at millisecond precision even when the wall clock stalls or regresses. This preserves the workspace's strict progression checks.
+
 > Review validation refreshes document, source PR and repository identity after model generation. Changed provenance or a document no longer ready removes the evidence and rejects its citations before persistence.
 
 > Comparison runs are linked to their job in the same transaction that persists each result. Standalone latest-review recovery excludes runs linked to comparison jobs, including failed comparisons. Older unlinked runs cannot be distinguished by origin.

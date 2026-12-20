@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Job stage timestamps now advance at browser precision under clock stalls or regressions. Offline tests cover worker and restart transitions.
+
 > Review citations now recheck stored document, source PR and bank identity after generation. Local tests cover concurrent provenance changes.
 
 > Standalone review recovery excludes comparison runs, including partial comparisons. Local tests cover completed and failed comparisons.

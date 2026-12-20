@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Job timestamps advance at browser precision when the clock stalls or regresses.
+
 - 2026-12-20: Review citations recheck stored provenance after generation.
 
 - 2026-12-20: Standalone review recovery excludes comparison-linked runs, including partial comparisons.
@@ -1748,6 +1750,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Advance job timestamps at browser precision
+
+- Job updates advance to a later millisecond even when the wall clock stalls or regresses. Restart reconciliation follows the same rule. Logical timestamps may briefly lead wall time.
+- Backend pytest passed 177 tests, including a stalled-clock comparison and restart. Frontend Vitest passed 357 tests and the production build passed. No live provider calls were made.
+- The idle local API was refreshed with Hindsight autostart disabled. Health and the frontend responded successfully.
+- Next, verify the live comparison workflow with an authorized local provider configuration.
 
 ### 2026-12-20 — Recheck review evidence provenance
 

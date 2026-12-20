@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from datetime import datetime
 from pathlib import Path
 from threading import Barrier, local
 from types import SimpleNamespace
@@ -486,3 +487,49 @@ def test_comparison_results_do_not_replace_standalone_reviews(tmp_path):
         assert session.get(ReviewRun, job.review_run_id).mode == "memory"
     assert latest(CANDIDATE_PR_ID, mode="baseline")["review"]["run_id"] == original
     assert latest(CANDIDATE_PR_ID, mode="memory")["review"] is None
+
+
+def test_job_timestamps_advance_at_browser_precision_when_clock_stalls(tmp_path, monkeypatch):
+    import codedna_memory.review_jobs as jobs
+
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'clock.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        job = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=True, kind="comparison")
+        job_id = job.id
+        timestamps = [job.updated_at.replace(tzinfo=None)]
+
+    monkeypatch.setattr(jobs, "utc_now", lambda: datetime(2000, 1, 1))
+
+    def observe():
+        with sessions() as session:
+            timestamps.append(session.get(ReviewJob, job_id).updated_at)
+
+    class Memory:
+        def recall(self, **kwargs):
+            observe()
+            return SimpleNamespace(results=[], chunks={})
+
+    class Model(JobModel):
+        def generate(self, parsed, evidence):
+            observe()
+            return ReviewModelOutput(findings=[])
+
+    execute_review_job(sessions, job_id=job_id, model_factory=Model, memory_client_factory=lambda: nullcontext(Memory()))
+    observe()
+    assert len(timestamps) == 5
+    assert all(
+        current.replace(microsecond=current.microsecond // 1000 * 1000)
+        > previous.replace(microsecond=previous.microsecond // 1000 * 1000)
+        for previous, current in zip(timestamps, timestamps[1:])
+    )
+    with sessions() as session:
+        assert session.get(ReviewJob, job_id).status == "complete"
+        queued = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False)
+        queued_id, queued_time = queued.id, queued.updated_at.replace(tzinfo=None)
+    assert reconcile_interrupted_jobs(sessions) == 1
+    with sessions() as session:
+        assert session.get(ReviewJob, queued_id).updated_at > queued_time
+    engine.dispose()
