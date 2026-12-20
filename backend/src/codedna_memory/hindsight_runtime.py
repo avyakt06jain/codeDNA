@@ -1,16 +1,20 @@
 from __future__ import annotations
 
+import logging
 import os
 import threading
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from .hindsight_service import HindsightMemoryService
 from .models import MemoryDocument, Repository
 from .policy_service import prepare_evolved_demo
+
+logger = logging.getLogger(__name__)
 
 
 def autostart_enabled() -> bool:
@@ -58,21 +62,36 @@ def retain_outstanding_documents(session: Session, client: Any) -> None:
         document.last_error = "hindsight_retention_interrupted"
     session.commit()
 
-    documents = session.scalars(
-        select(MemoryDocument).where(MemoryDocument.ingestion_status == "pending")
+    documents = session.execute(
+        select(MemoryDocument.document_id, MemoryDocument.repository_id, MemoryDocument.decision_id)
+        .where(MemoryDocument.ingestion_status == "pending")
     ).all()
-    for document in documents:
-        repository = session.get(Repository, document.repository_id)
-        if repository is None:
-            continue
+    for document_id, repository_id, decision_id in documents:
         try:
+            repository = session.get(Repository, repository_id)
+            if repository is None:
+                raise ValueError("repository_not_found")
             HindsightMemoryService(session, client).retain_decision(
-                repository.slug, document.decision_id
+                repository.slug, decision_id
             )
-        except Exception:
-            # A failed database operation can leave the session unusable for the
-            # remaining documents. Retention uses stable document IDs on retry.
+        except Exception as exc:
+            # A failure before retention claims the document must remain visible.
+            # Preserve any state already written by retention or another caller.
             session.rollback()
+            try:
+                session.execute(
+                    update(MemoryDocument)
+                    .where(MemoryDocument.document_id == document_id, MemoryDocument.ingestion_status == "pending")
+                    .values(
+                        ingestion_status="failed",
+                        last_error="hindsight_retention_invalid_provenance" if isinstance(exc, ValueError)
+                        else "hindsight_retention_failed",
+                    )
+                )
+                session.commit()
+            except SQLAlchemyError:
+                session.rollback()
+                logger.warning("Could not record startup retention failure")
             continue
 
 

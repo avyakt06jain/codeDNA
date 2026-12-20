@@ -95,8 +95,33 @@ def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeyp
         retain_outstanding_documents(session, client)
         assert len(calls) == 8
         assert session.get(MemoryDocument, "invalid-document") is None
-        assert session.get(MemoryDocument, DOCUMENT_ID) is not None
+        failed = session.get(MemoryDocument, DOCUMENT_ID)
+        assert failed.ingestion_status == "failed"
+        assert failed.last_error == "hindsight_retention_failed"
         assert len(session.query(MemoryDocument).filter_by(ingestion_status="ready").all()) == 7
+        retain_outstanding_documents(session, client)
+        assert len(calls) == 8
+
+
+def test_startup_marks_invalid_pending_provenance_failed_without_retaining(tmp_path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'invalid-provenance.sqlite3'}")
+    initialize_schema(engine)
+    with session_factory(engine)() as session:
+        seed_synthetic_provenance(session)
+        document = session.get(MemoryDocument, DOCUMENT_ID)
+        document.bank_id = "wrong-bank"
+        session.commit()
+        calls = []
+        client = SimpleNamespace(retain=lambda **kwargs: calls.append(kwargs["document_id"]))
+
+        retain_outstanding_documents(session, client)
+        session.refresh(document)
+        assert document.ingestion_status == "failed"
+        assert document.last_error == "hindsight_retention_invalid_provenance"
+        assert DOCUMENT_ID not in calls
+        assert len(calls) == 7
+        retain_outstanding_documents(session, client)
+        assert len(calls) == 7
 
 
 def test_health_counts_failed_memory_documents(tmp_path):

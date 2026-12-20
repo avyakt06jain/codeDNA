@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Startup now exposes failed pending retention through the existing failed-document health count and explicit retry workflow. Offline tests cover invalid provenance and database rollback.
+
 > Team DNA now recovers uncertain retention requests through bounded, read-only status checks. Offline UI tests cover recovery without replaying the request.
 
 > Job stage timestamps now advance at browser precision under clock stalls or regressions. Offline tests cover worker and restart transitions.

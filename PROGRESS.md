@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Startup records pending retention failures before provider submission, preserving failed documents for explicit recovery.
+
 - 2026-12-20: Team DNA bounds retention retries and offers read-only recovery after an uncertain response.
 
 - 2026-12-20: Startup leaves failed retention for explicit retry and marks interrupted processing failed.
@@ -1754,6 +1756,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Surface startup retention failures
+
+- Startup marks a pending document failed if retention cannot begin, while preserving any state already written. Invalid provenance receives a safe error code and never reaches the provider.
+- Backend pytest passed 179 tests, including invalid provenance and transaction rollback. Frontend Vitest passed 358 tests and the production build passed. Tests used local doubles.
+- The idle API was refreshed with Hindsight autostart disabled. Health and the frontend responded successfully. Live retention remains unverified.
+- Next, verify retention with an authorized local Hindsight configuration.
 
 ### 2026-12-20 — Recover uncertain retention requests
 
