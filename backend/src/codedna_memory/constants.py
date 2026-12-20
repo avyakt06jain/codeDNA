@@ -42,6 +42,14 @@ ACCESS_CANDIDATE_PR_ID = "pr-access-64"
 ACCESS_DECISION_ID = "DEC-0630"
 ACCESS_DOCUMENT_ID = "decision-DEC-0630"
 
+PAYMENTS_REPOSITORY_ID = "repo-payments-service"
+PAYMENTS_REPOSITORY_SLUG = "payments-service"
+PAYMENTS_BANK_ID = "codedna-repo-payments-service"
+PAYMENTS_PR_ID = "pr-payments-24"
+PAYMENTS_CANDIDATE_PR_ID = "pr-payments-61"
+PAYMENTS_DECISION_ID = "DEC-0724"
+PAYMENTS_DOCUMENT_ID = "decision-DEC-0724"
+
 SOURCE_PR_ID = "pr-acme-42"
 CANDIDATE_PR_ID = "pr-acme-87"
 DECISION_ID = "DEC-0042"
@@ -61,6 +69,7 @@ EVALUATION_CASE_SPECS = (
     (WAREHOUSE_CANDIDATE_PR_ID, WAREHOUSE_DECISION_ID),
     (NOTIFICATIONS_CANDIDATE_PR_ID, NOTIFICATIONS_DECISION_ID),
     (ACCESS_CANDIDATE_PR_ID, ACCESS_DECISION_ID),
+    (PAYMENTS_CANDIDATE_PR_ID, PAYMENTS_DECISION_ID),
 )
 SHIPPING_DECISION_TITLE = "Shipment transitions use the shipping workflow"
 SHIPPING_DECISION_RULE = "Use OrderWorkflow.shipOrder() for transitions to shipped."
@@ -222,6 +231,30 @@ ACCESS_CANDIDATE_PR_DIFF = "\n".join([
     " export async function removePermission(userId: string, permissionId: string) {",
     "-  return null;",
     "+  return db.permission.delete({ where: { userId_permissionId: { userId, permissionId } } });",
+    " }",
+]) + "\n"
+
+PAYMENTS_PR_DIFF = "\n".join([
+    "--- a/src/captures/submit.ts",
+    "+++ b/src/captures/submit.ts",
+    "@@ -1,3 +1,6 @@",
+    " export async function submitCapture(attempt: CaptureAttempt) {",
+    "-  return gateway.capture(attempt.paymentId, attempt.amount);",
+    "+  return gateway.capture(attempt.paymentId, attempt.amount, {",
+    "+    idempotencyKey: attempt.gatewayKey,",
+    "+    currency: attempt.currency,",
+    "+  });",
+    " }",
+]) + "\n"
+
+PAYMENTS_CANDIDATE_PR_DIFF = "\n".join([
+    "--- a/src/captures/retry.ts",
+    "+++ b/src/captures/retry.ts",
+    "@@ -1,3 +1,4 @@",
+    " export async function retryCapture(attempt: CaptureAttempt) {",
+    "-  return null;",
+    "+  await delay(500);",
+    "+  return gateway.capture(attempt.paymentId, attempt.amount, { currency: attempt.currency });",
     " }",
 ]) + "\n"
 

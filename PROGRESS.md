@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Memory Lab includes an isolated synthetic Payments Service capture-retry case; live verification remains pending.
+
 - 2026-12-20: Feedback submissions support idempotent retries with a client submission ID.
 
 - 2026-12-19: Active-work refreshes validate continuing job identity and progression.
@@ -1738,6 +1740,14 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Add Payments Service evaluation fixture
+
+- Added synthetic Payments Service PR #24 and held-out PR #61, an isolated bank, a confirmed capture-key decision, and a pending memory document. The query identifies payment capture without including the historical key rule.
+- The catalog and guarded demo reset include the new case. Offline tests cover leakage, provenance, bank isolation and startup retention recovery.
+- Backend pytest passed 168 tests; frontend Vitest passed 355 tests and the production build passed. Initial backend assertions needed updates for the additional fixture.
+- The local API was refreshed with Hindsight autostart disabled. The read-only catalog exposed the new case and the frontend returned HTTP 200. Live provider verification remains pending.
+- Next, verify the case with an authorized local provider configuration.
 
 ### 2026-12-20 — Make feedback retries idempotent
 

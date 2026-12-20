@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Payments Service adds a seventh isolated synthetic evaluation case covering capture retry identity. Offline leakage and provenance checks cover it; live verification remains pending.
+
 > Feedback submissions now support idempotent retries. Local tests cover concurrent retries and conflicting payloads.
 
 > Active-work monitoring now checks identity and progression across successive summaries. Invalid transitions stop monitoring until an explicit read-only retry.

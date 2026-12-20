@@ -17,10 +17,11 @@ from .database import (
     session_factory,
 )
 from .constants import ACCESS_BANK_ID, ACCESS_REPOSITORY_SLUG, BILLING_BANK_ID, BILLING_REPOSITORY_SLUG, WAREHOUSE_BANK_ID, WAREHOUSE_REPOSITORY_SLUG, NOTIFICATIONS_BANK_ID, NOTIFICATIONS_REPOSITORY_SLUG
+from .constants import PAYMENTS_BANK_ID, PAYMENTS_REPOSITORY_SLUG
 from .models import Base
 
 
-DEMO_BANKS = ("codedna-repo-acme-commerce", "codedna-repo-analytics-service", BILLING_BANK_ID, WAREHOUSE_BANK_ID, NOTIFICATIONS_BANK_ID, ACCESS_BANK_ID)
+DEMO_BANKS = ("codedna-repo-acme-commerce", "codedna-repo-analytics-service", BILLING_BANK_ID, WAREHOUSE_BANK_ID, NOTIFICATIONS_BANK_ID, ACCESS_BANK_ID, PAYMENTS_BANK_ID)
 
 
 def main() -> None:
@@ -73,7 +74,7 @@ def main() -> None:
             {
                 "status": "reset",
                 "deleted_banks": deleted_banks,
-                "seeded_repositories": ["acme-commerce", "analytics-service", BILLING_REPOSITORY_SLUG, WAREHOUSE_REPOSITORY_SLUG, NOTIFICATIONS_REPOSITORY_SLUG, ACCESS_REPOSITORY_SLUG],
+                "seeded_repositories": ["acme-commerce", "analytics-service", BILLING_REPOSITORY_SLUG, WAREHOUSE_REPOSITORY_SLUG, NOTIFICATIONS_REPOSITORY_SLUG, ACCESS_REPOSITORY_SLUG, PAYMENTS_REPOSITORY_SLUG],
             },
             indent=2,
             sort_keys=True,

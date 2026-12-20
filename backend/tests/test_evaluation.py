@@ -7,6 +7,12 @@ import pytest
 
 from codedna_memory.api import create_app
 from codedna_memory.constants import (
+    PAYMENTS_BANK_ID,
+    PAYMENTS_CANDIDATE_PR_DIFF,
+    PAYMENTS_CANDIDATE_PR_ID,
+    PAYMENTS_DECISION_ID,
+    PAYMENTS_DOCUMENT_ID,
+    PAYMENTS_PR_ID,
     ACCESS_BANK_ID,
     ACCESS_CANDIDATE_PR_DIFF,
     ACCESS_CANDIDATE_PR_ID,
@@ -622,3 +628,36 @@ def test_policy_change_during_generation_rejects_stale_citation(tmp_path):
         assert result["retrieval"]["rejected_evidence"] == [
             {"fact_id": "fact-analytics-1", "reason": "decision_changed_during_review"}
         ]
+
+
+def test_payments_fixture_is_held_out_and_repository_isolated(tmp_path):
+    parsed = parse_unified_diff(PAYMENTS_CANDIDATE_PR_DIFF)
+    query = build_memory_query(parsed)
+    assert "payment capture" in query
+    for answer in ("idempotencyKey", "gatewayKey", "idempotency key", PAYMENTS_DECISION_ID,
+                   PAYMENTS_DOCUMENT_ID, PAYMENTS_PR_ID):
+        assert answer.lower() not in f"{PAYMENTS_CANDIDATE_PR_DIFF} {query}".lower()
+    url = f"sqlite:///{tmp_path / 'payments-fixture.sqlite3'}"
+    app = create_app(database_url=url)
+    with session_factory(create_database_engine(url))() as session:
+        candidate = session.get(PullRequest, PAYMENTS_CANDIDATE_PR_ID)
+        document = session.get(MemoryDocument, PAYMENTS_DOCUMENT_ID)
+        assert candidate.repository_id == "repo-payments-service"
+        assert document.bank_id == PAYMENTS_BANK_ID
+        assert document.ingestion_status == "pending"
+        document.ingestion_status = "ready"  # Local test evidence only.
+        session.commit()
+        fact = SimpleNamespace(
+            id="test-payments-fact", document_id=PAYMENTS_DOCUMENT_ID, chunk_id=None,
+            metadata={"repository_id": candidate.repository_id, "repository_slug": "payments-service",
+                      "decision_id": PAYMENTS_DECISION_ID, "source_pr_id": PAYMENTS_PR_ID,
+                      "authority": "reviewer_confirmed", "fixture_type": "synthetic"},
+        )
+        assert validate_recalled_fact(session, repository_slug="payments-service", fact=fact).decision_id == PAYMENTS_DECISION_ID
+        with pytest.raises(ProvenanceError):
+            validate_recalled_fact(session, repository_slug="access-service", fact=fact)
+    catalog = next(route.endpoint for route in app.routes if getattr(route, "path", None) == "/api/evaluation-cases")
+    case = next(item for item in catalog() if item["candidate_pr_id"] == PAYMENTS_CANDIDATE_PR_ID)
+    assert case["source_pr_id"] == PAYMENTS_PR_ID
+    assert case["decision_id"] == PAYMENTS_DECISION_ID
+    assert case["latest_evaluation"] is None

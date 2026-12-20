@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> The evaluation registry includes an isolated synthetic Payments Service case for capture retries. Its held-out candidate omits the historical gateway key rule; the new memory document starts pending.
+
 > Feedback accepts an optional UUID submission ID. SQLite serializes lookup and insertion; identical retries return the same event, while reuse with different feedback returns HTTP 409. Feedback remains nonbinding.
 
 > Overview refreshes bind each continuing job ID to its PR, kind, mode and creation time. They reject regressing stages or timestamps using the same progression rules as individual polling.

@@ -9,6 +9,15 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from .constants import (
+    PAYMENTS_BANK_ID,
+    PAYMENTS_CANDIDATE_PR_DIFF,
+    PAYMENTS_CANDIDATE_PR_ID,
+    PAYMENTS_DECISION_ID,
+    PAYMENTS_DOCUMENT_ID,
+    PAYMENTS_PR_DIFF,
+    PAYMENTS_PR_ID,
+    PAYMENTS_REPOSITORY_ID,
+    PAYMENTS_REPOSITORY_SLUG,
     ACCESS_BANK_ID,
     ACCESS_CANDIDATE_PR_DIFF,
     ACCESS_CANDIDATE_PR_ID,
@@ -187,6 +196,11 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(Repository(
             id=ACCESS_REPOSITORY_ID, slug=ACCESS_REPOSITORY_SLUG,
             display_name="Access Service (synthetic)", hindsight_bank_id=ACCESS_BANK_ID,
+        ))
+    if session.get(Repository, PAYMENTS_REPOSITORY_ID) is None:
+        session.add(Repository(
+            id=PAYMENTS_REPOSITORY_ID, slug=PAYMENTS_REPOSITORY_SLUG,
+            display_name="Payments Service (synthetic)", hindsight_bank_id=PAYMENTS_BANK_ID,
         ))
     session.flush()
 
@@ -478,6 +492,35 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(MemoryDocument(
             document_id=ACCESS_DOCUMENT_ID, repository_id=ACCESS_REPOSITORY_ID,
             decision_id=ACCESS_DECISION_ID, bank_id=ACCESS_BANK_ID, ingestion_status="pending",
+        ))
+    if session.get(PullRequest, PAYMENTS_PR_ID) is None:
+        session.add(PullRequest(
+            id=PAYMENTS_PR_ID, repository_id=PAYMENTS_REPOSITORY_ID, number=24,
+            title="Preserve capture request identity", description="Synthetic historical payments review.",
+            diff_text=PAYMENTS_PR_DIFF, created_at=datetime(2026, 10, 23, tzinfo=timezone.utc),
+        ))
+    if session.get(PullRequest, PAYMENTS_CANDIDATE_PR_ID) is None:
+        session.add(PullRequest(
+            id=PAYMENTS_CANDIDATE_PR_ID, repository_id=PAYMENTS_REPOSITORY_ID, number=61,
+            title="Retry a delayed capture", description="Synthetic held-out payments candidate.",
+            diff_text=PAYMENTS_CANDIDATE_PR_DIFF, created_at=datetime(2026, 10, 31, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(Decision, PAYMENTS_DECISION_ID) is None:
+        session.add(Decision(
+            id=PAYMENTS_DECISION_ID, repository_id=PAYMENTS_REPOSITORY_ID, source_pr_id=PAYMENTS_PR_ID,
+            title="Capture retries preserve the gateway request key",
+            rule_text="Reuse the stored gateway idempotency key for every attempt of the same capture.",
+            rationale="A timeout can hide a successful capture; a new key can charge the customer twice.",
+            scope_json=json.dumps({"paths": ["src/captures/**"], "operations": ["capture retries"]}, sort_keys=True),
+            authority="reviewer_confirmed", status="active",
+            effective_at=datetime(2026, 10, 23, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(MemoryDocument, PAYMENTS_DOCUMENT_ID) is None:
+        session.add(MemoryDocument(
+            document_id=PAYMENTS_DOCUMENT_ID, repository_id=PAYMENTS_REPOSITORY_ID,
+            decision_id=PAYMENTS_DECISION_ID, bank_id=PAYMENTS_BANK_ID, ingestion_status="pending",
         ))
     session.commit()
 

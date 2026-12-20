@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab includes a synthetic Payments Service case for retrying a delayed capture. Its bank is separate and its held-out candidate omits the historical key rule. Live verification remains pending.
+
 Review feedback retries reuse a submission ID during the current workspace session. Identical retries return the saved nonbinding event.
 
 Active-work monitoring checks that continuing jobs retain their identity and advance consistently. If a summary fails validation, use the read-only retry in the overview.
