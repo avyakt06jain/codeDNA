@@ -11,7 +11,7 @@ from typing import Any, Callable
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .constants import EVALUATION_CASE_SPECS
@@ -697,6 +697,10 @@ def create_app(
                     ReviewRun.pr_id == pr_id,
                     ReviewRun.mode == mode,
                     ReviewRun.status == "complete",
+                    ~select(ReviewJob.id).where(
+                        ReviewJob.kind == "comparison",
+                        or_(ReviewJob.review_run_id == ReviewRun.id, ReviewJob.baseline_run_id == ReviewRun.id),
+                    ).correlate(ReviewRun).exists(),
                 )
                 .order_by(ReviewRun.created_at.desc(), ReviewRun.id.desc())
             )

@@ -421,6 +421,10 @@ def test_comparison_keeps_completed_memory_run_when_baseline_fails(tmp_path: Pat
         assert stored.baseline_run_id is None
         assert len(session.scalars(select(ReviewRun)).all()) == 1
 
+    app = create_app(database_url=f"sqlite:///{tmp_path / 'partial-comparison.sqlite3'}")
+    latest = next(route.endpoint for route in app.routes if getattr(route, "path", None) == "/api/prs/{pr_id}/reviews/latest")
+    assert latest(CANDIDATE_PR_ID, mode="memory")["review"] is None
+
 
 def test_restart_reconciliation_fails_only_nonterminal_jobs(tmp_path: Path):
     engine = create_database_engine(f"sqlite:///{tmp_path / 'reconcile-jobs.sqlite3'}")
@@ -455,3 +459,30 @@ def test_restart_reconciliation_fails_only_nonterminal_jobs(tmp_path: Path):
         assert complete.status == "complete"
         assert complete.error_code is None
         assert already_failed.error_code == "review_service_unavailable"
+
+
+def test_comparison_results_do_not_replace_standalone_reviews(tmp_path):
+    url = f"sqlite:///{tmp_path / 'isolated-results.sqlite3'}"
+    app = create_app(database_url=url)
+    sessions = session_factory(create_database_engine(url))
+    latest = next(route.endpoint for route in app.routes if getattr(route, "path", None) == "/api/prs/{pr_id}/reviews/latest")
+
+    class Memory:
+        def recall(self, **kwargs):
+            return SimpleNamespace(results=[], chunks={})
+
+    with sessions() as session:
+        standalone = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=False).id
+    execute_review_job(sessions, job_id=standalone, model_factory=JobModel, memory_client_factory=None)
+    original = latest(CANDIDATE_PR_ID, mode="baseline")["review"]["run_id"]
+
+    with sessions() as session:
+        comparison = create_review_job(session, pr_id=CANDIDATE_PR_ID, memory_enabled=True, kind="comparison").id
+    execute_review_job(sessions, job_id=comparison, model_factory=JobModel, memory_client_factory=lambda: nullcontext(Memory()))
+    with sessions() as session:
+        job = session.get(ReviewJob, comparison)
+        assert job.status == "complete"
+        assert job.baseline_run_id != original
+        assert session.get(ReviewRun, job.review_run_id).mode == "memory"
+    assert latest(CANDIDATE_PR_ID, mode="baseline")["review"]["run_id"] == original
+    assert latest(CANDIDATE_PR_ID, mode="memory")["review"] is None

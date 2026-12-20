@@ -232,7 +232,7 @@ def execute_review_job(
                         raise ValueError("hindsight_unavailable")
                     memory_run = ReviewService(session, model).run(
                         pr_id=job.pr_id, memory_client=client, historical_only=True,
-                        on_stage=report_memory_stage,
+                        on_stage=report_memory_stage, commit=False,
                     )
                     job.review_run_id = memory_run.id
                     job.updated_at = utc_now()
@@ -241,7 +241,7 @@ def execute_review_job(
                 job.updated_at = utc_now()
                 session.commit()
                 baseline_run = ReviewService(session, model).run(
-                    pr_id=job.pr_id, memory_client=None
+                    pr_id=job.pr_id, memory_client=None, commit=False
                 )
                 job.baseline_run_id = baseline_run.id
             else:
@@ -258,7 +258,7 @@ def execute_review_job(
                         job.updated_at = utc_now()
                         session.commit()
                     run = ReviewService(session, model).run(
-                        pr_id=job.pr_id, memory_client=client, on_stage=report_memory_stage,
+                        pr_id=job.pr_id, memory_client=client, on_stage=report_memory_stage, commit=False,
                     )
                 job.review_run_id = run.id
             job.status = "complete"

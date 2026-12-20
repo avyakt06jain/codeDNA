@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Standalone review recovery excludes comparison-linked runs, including partial comparisons.
+
 - 2026-12-20: Memory Lab includes an isolated synthetic Ledger Service balanced-posting case; live verification remains pending.
 
 - 2026-12-20: Team DNA supports explicit retries for failed memory documents when Hindsight is ready; live retry remains unverified.
@@ -1744,6 +1746,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Isolate comparison results from standalone recovery
+
+- Background workers persist each run with its job reference in one transaction. Latest standalone review lookup excludes comparison-linked runs, including partial comparisons. Older unlinked runs cannot be classified by origin.
+- Backend pytest passed 171 tests, including completed and failed comparison isolation. Frontend Vitest passed 357 tests and the production build passed. No live provider calls were made.
+- The idle local API was refreshed with Hindsight autostart disabled. Health and the frontend responded successfully.
+- Next, verify the live comparison workflow with an authorized local provider configuration.
 
 ### 2026-12-20 — Add Ledger Service evaluation fixture
 

@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Comparison runs are linked to their job in the same transaction that persists each result. Standalone latest-review recovery excludes runs linked to comparison jobs, including failed comparisons. Older unlinked runs cannot be distinguished by origin.
+
 > The evaluation registry includes an isolated synthetic Ledger Service case for balanced postings. Its held-out refund diff omits the historical posting helper; the new memory document starts pending.
 
 > Team DNA offers an explicit retry for failed memory documents. The API selects the repository bank from SQLite, validates provenance, and serializes the failed-to-processing transition before retaining the stable document ID. Ready or processing documents cannot be retried. Provider failures leave a safe failed status.

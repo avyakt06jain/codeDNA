@@ -83,6 +83,7 @@ class ReviewService:
         memory_client: Any | None,
         historical_only: bool = False,
         on_stage: Callable[[str], None] | None = None,
+        commit: bool = True,
     ) -> ReviewRun:
         started = time.perf_counter()
         pull_request = self._session.get(PullRequest, pr_id)
@@ -232,7 +233,10 @@ class ReviewService:
         run.retrieval_trace_json = json.dumps(retrieval, sort_keys=True, default=str)
         run.validation_trace_json = json.dumps({"dropped": dropped}, sort_keys=True)
         run.elapsed_ms = int((time.perf_counter() - started) * 1000)
-        self._session.commit()
+        if commit:
+            self._session.commit()
+        else:
+            self._session.flush()
         return run
 
 

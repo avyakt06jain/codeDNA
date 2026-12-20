@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Standalone review recovery excludes comparison runs, including partial comparisons. Local tests cover completed and failed comparisons.
+
 > Ledger Service adds an eighth isolated synthetic evaluation case for paired debit and credit postings. Offline leakage and provenance checks cover it; live verification remains pending.
 
 > Manual retry of failed memory retention is available in Team DNA when Hindsight is ready. Offline tests cover status transitions and provenance; live retry remains unverified.

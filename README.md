@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review Workspace restores standalone reviews separately from Memory Lab comparisons. A failed comparison's partial result remains attached to its job.
+
 Memory Lab includes a synthetic Ledger Service case for balanced postings. Its held-out refund omits the historical posting helper. Live verification remains pending.
 
 In Team DNA, a failed memory document can be retried explicitly when Hindsight is ready. The retry uses its existing document ID and repository bank.

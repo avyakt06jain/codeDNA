@@ -1,5 +1,7 @@
 # Observable background review jobs
 
+Each completed comparison branch is linked to its job in the same transaction as the run. Standalone latest-review recovery excludes both branches of comparison jobs even if a comparison fails. Existing unlinked runs have no recorded origin and remain eligible for recovery.
+
 Across overview refreshes, a continuing job ID must retain its PR, kind, mode and creation time. Status and stage cannot move backward, timestamps cannot regress, and a changed stage requires a later update time. A violation stops the summary loop and offers a read-only retry.
 
 Repository active-work rows include `review_mode` as `memory` or `baseline` for reviews and null for comparisons. The overview validates and displays the mode without starting provider work.
