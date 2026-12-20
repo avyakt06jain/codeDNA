@@ -1097,18 +1097,22 @@ export const api = {
     const payload = await request<unknown>(`/api/reviews/${runId}/evidence`);
     return normalizeEvidenceResponse(payload, runId, repositoryId, expectedDecisionIds);
   },
-  feedback: async (findingId: string, action: string, reason: string) => {
+  feedback: async (findingId: string, action: string, reason: string, submissionId: string) => {
     const payload = await request<unknown>(`/api/findings/${findingId}/feedback`, {
       method: "POST",
       body: JSON.stringify({
         action,
         reason,
+        submission_id: submissionId,
         actor_label: "demo-reviewer",
         confirm_as_policy: false,
       }),
     });
-    const row = isRecord(payload) ? payload : {};
-    return { id: String(row.id ?? ""), binding: row.binding === true };
+    if (!isRecord(payload) || payload.id !== `feedback-${submissionId.replaceAll("-", "").toLowerCase()}`
+      || payload.finding_id !== findingId || payload.action !== action || payload.binding !== false) {
+      throw new Error("The feedback response failed validation. Retry to check the same submission.");
+    }
+    return { id: payload.id as string, binding: false };
   },
   async startComparison(prId: string) {
     let created: unknown;

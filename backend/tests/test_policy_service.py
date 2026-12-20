@@ -3,6 +3,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from threading import Barrier
+from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
@@ -11,7 +12,7 @@ from codedna_memory.api import create_app
 from codedna_memory.constants import ANALYTICS_BANK_ID, ANALYTICS_DECISION_ID, ANALYTICS_PR_ID, CANDIDATE_PR_ID, DECISION_ID, SUPERSESSION_SOURCE_PR_ID, SUPERSEDING_DECISION_ID, SUPERSEDING_DOCUMENT_ID
 from codedna_memory.database import create_database_engine, initialize_schema, seed_synthetic_provenance, session_factory
 from codedna_memory.models import Decision, FeedbackEvent, MemoryDocument
-from codedna_memory.policy_service import PolicyConflict, record_feedback, supersede_decision
+from codedna_memory.policy_service import FeedbackConflict, PolicyConflict, record_feedback, supersede_decision
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput, SupersedeRequest
 from codedna_memory.review_service import ReviewService
 
@@ -237,3 +238,36 @@ def test_invalid_scope_cannot_supersede_active_policy(scope):
         assert session.get(Decision, DECISION_ID).status == "active"
         assert session.get(Decision, SUPERSEDING_DECISION_ID) is None
         assert session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID) is None
+
+
+def test_feedback_submission_is_idempotent_under_concurrent_retries(tmp_path):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'feedback-retry.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        run = ReviewService(session, GeneralFindingModel()).run(pr_id=CANDIDATE_PR_ID, memory_client=None)
+        finding_id = run.findings[0].id
+    submission_id = uuid4()
+    barrier = Barrier(2)
+
+    def submit():
+        with sessions() as session:
+            barrier.wait()
+            return record_feedback(
+                session, finding_id=finding_id, action="accepted", actor_label="reviewer",
+                reason="Useful here", confirm_as_policy=False, submission_id=submission_id,
+            ).id
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        ids = [future.result() for future in futures]
+    assert ids == [f"feedback-{submission_id.hex}"] * 2
+    with sessions() as session:
+        assert len(session.query(FeedbackEvent).all()) == 1
+        with pytest.raises(FeedbackConflict, match="feedback_submission_conflict"):
+            record_feedback(
+                session, finding_id=finding_id, action="rejected", actor_label="reviewer",
+                reason="Useful here", confirm_as_policy=False, submission_id=submission_id,
+            )
+        assert len(session.query(FeedbackEvent).all()) == 1

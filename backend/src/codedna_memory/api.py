@@ -26,7 +26,7 @@ from .evaluation import evaluate_comparison
 from .hindsight_runtime import get_runtime, shared_memory_client
 from .hindsight_service import MemoryRecallTimeoutError, MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
-from .policy_service import PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
+from .policy_service import FeedbackConflict, PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
 from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, ReviewModelTimeoutError, close_review_model
 from .review_jobs import ReviewModeConflict, claim_review_job, execute_review_job, find_active_review_job, list_repository_active_jobs, reconcile_interrupted_jobs
 from .review_schemas import FeedbackRequest, ReviewCreated, ReviewRequest, SupersedeRequest
@@ -444,8 +444,11 @@ def create_app(
                     actor_label=request.actor_label,
                     reason=request.reason,
                     confirm_as_policy=request.confirm_as_policy,
+                    submission_id=request.submission_id,
                 )
                 return {"id": event.id, "finding_id": event.finding_id, "action": event.action, "binding": event.binding, "created_at": event.created_at}
+        except FeedbackConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 

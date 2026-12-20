@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Feedback accepts an optional UUID submission ID. SQLite serializes lookup and insertion; identical retries return the same event, while reuse with different feedback returns HTTP 409. Feedback remains nonbinding.
+
 > Overview refreshes bind each continuing job ID to its PR, kind, mode and creation time. They reject regressing stages or timestamps using the same progression rules as individual polling.
 
 > Repository active-work summaries include each review's persisted memory mode. The workspace validates the mode and displays it alongside the job stage; comparisons carry a null mode.

@@ -22,6 +22,10 @@ from .hindsight_service import HindsightMemoryService
 from .models import Decision, FeedbackEvent, Finding, MemoryDocument, PullRequest, Repository
 
 
+class FeedbackConflict(ValueError):
+    """A submission ID was already used for different feedback."""
+
+
 class PolicyConflict(ValueError):
     """The requested policy transition is no longer available."""
 
@@ -38,13 +42,27 @@ def record_feedback(
     actor_label: str,
     reason: str | None,
     confirm_as_policy: bool,
+    submission_id: uuid.UUID | None = None,
 ) -> FeedbackEvent:
     if confirm_as_policy:
         raise ValueError("feedback_cannot_directly_create_policy")
+    if submission_id is not None and session.bind is not None and session.bind.dialect.name == "sqlite":
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    event_id = f"feedback-{submission_id.hex}" if submission_id else f"feedback-{uuid.uuid4().hex[:16]}"
+    existing = session.get(FeedbackEvent, event_id)
+    if existing is not None:
+        if (existing.finding_id, existing.action, existing.actor_label, existing.reason) != (
+            finding_id, action, actor_label, reason
+        ):
+            session.rollback()
+            raise FeedbackConflict("feedback_submission_conflict")
+        session.commit()
+        return existing
     if session.get(Finding, finding_id) is None:
+        session.rollback()
         raise ValueError("finding_not_found")
     event = FeedbackEvent(
-        id=f"feedback-{uuid.uuid4().hex[:16]}",
+        id=event_id,
         finding_id=finding_id,
         action=action,
         actor_label=actor_label,

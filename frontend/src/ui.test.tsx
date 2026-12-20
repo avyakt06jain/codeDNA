@@ -294,6 +294,7 @@ function installFetch(options?: {
   repositoryActiveJobFailures?: number;
   repositoryActiveJobPayload?: unknown;
   repositoryActiveJobSnapshots?: unknown[];
+  feedbackFailures?: number;
   reusedReviewStart?: boolean;
   reviewCreationPayload?: unknown;
   reviewCreationHangs?: boolean;
@@ -351,6 +352,7 @@ function installFetch(options?: {
   let comparisonJobPrId = "pr-acme-87";
   let latestReviewReads = 0;
   let latestComparisonReads = 0;
+  let feedbackFailures = options?.feedbackFailures ?? 0;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(raw, "http://localhost");
@@ -592,7 +594,14 @@ function installFetch(options?: {
       return json({ job_id: "job-cmp", pr_id: comparisonJobPrId, kind: "comparison", review_mode: null, status: "complete", stage: "complete", error_code: null, created_at: jobCreatedAt, updated_at: jobUpdatedAt, comparison: withComparisonIdentity(options?.comparison) });
     }
     if (path.endsWith("/evidence")) return json(options?.evidencePayload ?? { run_id: "run-1", decisions });
-    if (path.endsWith("/feedback") && method === "POST") return json({ id: "fb-1", binding: false }, 201);
+    if (path.endsWith("/feedback") && method === "POST") {
+      if (feedbackFailures > 0) {
+        feedbackFailures -= 1;
+        return json({ detail: "Response interrupted" }, 503);
+      }
+      const body = JSON.parse(String(init?.body)) as { submission_id: string; action: string };
+      return json({ id: `feedback-${body.submission_id.replaceAll("-", "")}`, finding_id: path.split("/")[3], action: body.action, binding: false }, 201);
+    }
     return json({ detail: `unmocked ${method} ${path}` }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -712,8 +721,8 @@ it.each([
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 
-async function reviewedPage() {
-  const fetchMock = installFetch();
+async function reviewedPage(options?: Parameters<typeof installFetch>[0]) {
+  const fetchMock = installFetch(options);
   renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
   await screen.findByRole("heading", { name: /Update order status/ });
   await screen.findByText("Memory connected");
@@ -2320,6 +2329,20 @@ it("states that dismiss feedback does not change the active design", async () =>
   expect(body.reason).toContain("Audit lives elsewhere");
   expect(body.actor_label).toBe("demo-reviewer");
   expect(body.confirm_as_policy).toBe(false);
+});
+
+it("reuses the same feedback submission ID after an interrupted response", async () => {
+  const { fetchMock, team } = await reviewedPage({ feedbackFailures: 1 });
+  fireEvent.click(within(team).getByRole("button", { name: "Accept" }));
+  await waitFor(() => expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).endsWith("/feedback"))).toHaveLength(1));
+  await waitFor(() => expect(screen.getByText(/Response interrupted/i)).toBeTruthy());
+  fireEvent.click(within(team).getByRole("button", { name: "Accept" }));
+  expect(await screen.findByText(/non-binding/i, { selector: '[role="status"]' })).toBeTruthy();
+  const calls = fetchMock.mock.calls.filter((entry) => String(entry[0]).endsWith("/feedback"));
+  const ids = calls.map((entry) => JSON.parse(String(entry[1]?.body)).submission_id);
+  expect(ids).toHaveLength(2);
+  expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(ids[1]).toBe(ids[0]);
 });
 
 it("posts accept as non-binding feedback", async () => {

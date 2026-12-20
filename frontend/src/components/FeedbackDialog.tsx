@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { api, type Finding } from "../api";
+import type { Finding } from "../api";
 import { bindingCopy, FEEDBACK_CHOICES, feedbackPayload, type FeedbackChoice } from "../text";
 
 export function FeedbackDialog({
   finding,
+  submitFeedback,
   onClose,
   onSaved,
 }: {
   finding: Finding;
+  submitFeedback: (findingId: string, action: string, reason: string) => Promise<{ id: string; binding: boolean }>;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -64,7 +66,7 @@ export function FeedbackDialog({
     setError("");
     try {
       const payload = feedbackPayload(choice, note);
-      const result = await api.feedback(finding.id, payload.action, payload.reason);
+      const result = await submitFeedback(finding.id, payload.action, payload.reason);
       onSaved(`${finding.title}: ${bindingCopy(result.binding)}`);
       onClose();
     } catch (reason) {

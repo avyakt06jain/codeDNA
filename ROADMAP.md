@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Feedback submissions now support idempotent retries. Local tests cover concurrent retries and conflicting payloads.
+
 > Active-work monitoring now checks identity and progression across successive summaries. Invalid transitions stop monitoring until an explicit read-only retry.
 
 > Active-work summaries distinguish memory-assisted and baseline reviews using the persisted job mode. Local tests cover the labels and invalid modes.

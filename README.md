@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review feedback retries reuse a submission ID during the current workspace session. Identical retries return the saved nonbinding event.
+
 Active-work monitoring checks that continuing jobs retain their identity and advance consistently. If a summary fails validation, use the read-only retry in the overview.
 
 The overview labels active reviews as memory-assisted or baseline and shows their persisted stage. The summary is read-only.

@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Feedback submissions support idempotent retries with a client submission ID.
+
 - 2026-12-19: Active-work refreshes validate continuing job identity and progression.
 
 - 2026-12-19: Active-work summaries display validated review modes alongside job stages.
@@ -1736,6 +1738,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Make feedback retries idempotent
+
+- Feedback accepts an optional UUID submission ID. SQLite serializes matching retries and rejects conflicting reuse. The review page reuses IDs for identical submissions while mounted and validates the response.
+- Backend pytest passed 167 tests, including concurrent retries. Frontend Vitest passed 355 tests and the production build passed. No live provider calls were made.
+- The idle local API was refreshed with Hindsight autostart disabled. Health is available and the frontend returned HTTP 200.
+- Next, verify live providers with an authorized local configuration.
 
 ### 2026-12-19 — Validate active-work progression
 

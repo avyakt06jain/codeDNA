@@ -17,6 +17,7 @@ export function ReviewPage() {
   const { hindsight, prs, repositories, loadingRepos, repoError } = useWorkspace();
   const repositorySlug = repositories.find((repository) => repository.id === repoId)?.slug ?? "";
   const alive = useRef(true);
+  const feedbackSubmissions = useRef(new Map<string, string>());
   const recoveryRetryRequested = useRef(false);
   const recoveryRetryButton = useRef<HTMLButtonElement>(null);
   const workspaceRegion = useRef<HTMLDivElement>(null);
@@ -374,10 +375,20 @@ export function ReviewPage() {
     }
   }
 
+  async function submitFeedback(findingId: string, action: string, reason: string) {
+    const key = JSON.stringify([findingId, action, reason]);
+    let submissionId = feedbackSubmissions.current.get(key);
+    if (!submissionId) {
+      submissionId = crypto.randomUUID();
+      feedbackSubmissions.current.set(key, submissionId);
+    }
+    return api.feedback(findingId, action, reason, submissionId);
+  }
+
   async function accept(finding: Finding) {
     setError("");
     try {
-      const result = await api.feedback(finding.id, "accepted", "Accepted");
+      const result = await submitFeedback(finding.id, "accepted", "Accepted");
       setFeedbackMessage(`${finding.title}: ${bindingCopy(result.binding)}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Feedback failed");
@@ -518,6 +529,7 @@ export function ReviewPage() {
       {dismissFinding ? (
         <FeedbackDialog
           finding={dismissFinding}
+          submitFeedback={submitFeedback}
           onClose={() => setDismissFinding(null)}
           onSaved={setFeedbackMessage}
         />

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -32,6 +33,7 @@ class ReviewCreated(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
+    submission_id: UUID | None = None
     action: Literal["accepted", "rejected", "not_applicable", "corrected"]
     reason: str | None = Field(default=None, max_length=2000)
     actor_label: str = Field(min_length=2, max_length=120)

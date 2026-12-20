@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+Feedback may include a UUID `submission_id`. Repeating the same finding, action, actor and reason returns the original event; conflicting reuse returns HTTP 409. The workspace retains IDs in memory for the current page, including after a failed response. Reloading or leaving the page discards those IDs. Requests without an ID create a new event.
+
 Decision catalog, detail, and lineage reads require source PRs in the decision's repository. A mismatch returns HTTP 409 without returning the foreign source.
 
 Lineage reads validate the full chain from its root. Missing parents, cycles, forks, and cross-repository links return HTTP 409 without exposing partial history.
