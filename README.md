@@ -1,5 +1,7 @@
 # CodeDNA
 
+Memory Lab includes a synthetic Ledger Service case for balanced postings. Its held-out refund omits the historical posting helper. Live verification remains pending.
+
 In Team DNA, a failed memory document can be retried explicitly when Hindsight is ready. The retry uses its existing document ID and repository bank.
 
 Memory Lab includes a synthetic Payments Service case for retrying a delayed capture. Its bank is separate and its held-out candidate omits the historical key rule. Live verification remains pending.

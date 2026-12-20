@@ -107,5 +107,7 @@ def build_memory_query(parsed: ParsedDiff) -> str:
         tokens.append("permission mutation")
     if "gateway.capture" in snippets.lower():
         tokens.append("payment capture")
+    if "db.ledgerentry." in snippets.lower():
+        tokens.append("ledger posting")
     concepts = ", ".join(tokens) if tokens else "changed behavior"
     return f"Review historical guidance relevant to {concepts} in {', '.join(parsed.files)}."

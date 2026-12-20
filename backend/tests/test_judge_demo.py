@@ -195,15 +195,15 @@ def test_repository_summary_and_decision_lineage(tmp_path):
     assert analytics["active_decisions"] == 1
     assert analytics["hindsight"] == "unavailable"
 
-    assert [item["candidate_pr_number"] for item in route["/api/evaluation-cases"]()] == [29, 38, 47, 56, 64, 61]
+    assert [item["candidate_pr_number"] for item in route["/api/evaluation-cases"]()] == [29, 38, 47, 56, 64, 61, 68]
 
     engine = create_database_engine(url)
     with session_factory(engine)() as session:
         prepare_evolved_demo(session)
 
     cases = route["/api/evaluation-cases"]()
-    assert [item["candidate_pr_number"] for item in cases] == [120, 29, 38, 47, 56, 64, 61]
-    assert [item["source_pr_number"] for item in cases] == [103, 11, 14, 18, 21, 30, 24]
+    assert [item["candidate_pr_number"] for item in cases] == [120, 29, 38, 47, 56, 64, 61, 68]
+    assert [item["source_pr_number"] for item in cases] == [103, 11, 14, 18, 21, 30, 24, 32]
     assert [item["decision_id"] for item in cases] == [
         SUPERSEDING_DECISION_ID,
         ANALYTICS_DECISION_ID,
@@ -212,6 +212,7 @@ def test_repository_summary_and_decision_lineage(tmp_path):
         "DEC-0521",
         "DEC-0630",
         "DEC-0724",
+        "DEC-0832",
     ]
     assert all(item["decision_status"] == "active" for item in cases)
     assert all(item["latest_evaluation"] is None for item in cases)
@@ -221,7 +222,7 @@ def test_repository_summary_and_decision_lineage(tmp_path):
         assert analytics_decision is not None
         analytics_decision.source_pr_id = SOURCE_PR_ID
         session.commit()
-    assert [item["candidate_pr_number"] for item in route["/api/evaluation-cases"]()] == [120, 38, 47, 56, 64, 61]
+    assert [item["candidate_pr_number"] for item in route["/api/evaluation-cases"]()] == [120, 38, 47, 56, 64, 61, 68]
     with session_factory(engine)() as session:
         analytics_decision = session.get(Decision, ANALYTICS_DECISION_ID)
         assert analytics_decision is not None

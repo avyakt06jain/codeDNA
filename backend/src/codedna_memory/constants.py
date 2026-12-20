@@ -50,6 +50,14 @@ PAYMENTS_CANDIDATE_PR_ID = "pr-payments-61"
 PAYMENTS_DECISION_ID = "DEC-0724"
 PAYMENTS_DOCUMENT_ID = "decision-DEC-0724"
 
+LEDGER_REPOSITORY_ID = "repo-ledger-service"
+LEDGER_REPOSITORY_SLUG = "ledger-service"
+LEDGER_BANK_ID = "codedna-repo-ledger-service"
+LEDGER_PR_ID = "pr-ledger-32"
+LEDGER_CANDIDATE_PR_ID = "pr-ledger-68"
+LEDGER_DECISION_ID = "DEC-0832"
+LEDGER_DOCUMENT_ID = "decision-DEC-0832"
+
 SOURCE_PR_ID = "pr-acme-42"
 CANDIDATE_PR_ID = "pr-acme-87"
 DECISION_ID = "DEC-0042"
@@ -70,6 +78,7 @@ EVALUATION_CASE_SPECS = (
     (NOTIFICATIONS_CANDIDATE_PR_ID, NOTIFICATIONS_DECISION_ID),
     (ACCESS_CANDIDATE_PR_ID, ACCESS_DECISION_ID),
     (PAYMENTS_CANDIDATE_PR_ID, PAYMENTS_DECISION_ID),
+    (LEDGER_CANDIDATE_PR_ID, LEDGER_DECISION_ID),
 )
 SHIPPING_DECISION_TITLE = "Shipment transitions use the shipping workflow"
 SHIPPING_DECISION_RULE = "Use OrderWorkflow.shipOrder() for transitions to shipped."
@@ -255,6 +264,28 @@ PAYMENTS_CANDIDATE_PR_DIFF = "\n".join([
     "-  return null;",
     "+  await delay(500);",
     "+  return gateway.capture(attempt.paymentId, attempt.amount, { currency: attempt.currency });",
+    " }",
+]) + "\n"
+
+LEDGER_PR_DIFF = "\n".join([
+    "--- a/src/ledger/transfer.ts",
+    "+++ b/src/ledger/transfer.ts",
+    "@@ -1,3 +1,3 @@",
+    " export async function transfer(input: Transfer) {",
+    "-  return legacyTransfer(input);",
+    "+  return ledger.postBalancedTransfer(input);",
+    " }",
+]) + "\n"
+
+LEDGER_CANDIDATE_PR_DIFF = "\n".join([
+    "--- a/src/ledger/refund.ts",
+    "+++ b/src/ledger/refund.ts",
+    "@@ -1,3 +1,5 @@",
+    " export async function refund(input: Refund) {",
+    "-  return null;",
+    "+  await db.ledgerEntry.create({ account: input.debit, amount: input.amount });",
+    "+  await db.ledgerEntry.create({ account: input.credit, amount: -input.amount });",
+    "+  return { reference: input.reference };",
     " }",
 ]) + "\n"
 

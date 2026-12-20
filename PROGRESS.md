@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Memory Lab includes an isolated synthetic Ledger Service balanced-posting case; live verification remains pending.
+
 - 2026-12-20: Team DNA supports explicit retries for failed memory documents when Hindsight is ready; live retry remains unverified.
 
 - 2026-12-20: Memory Lab includes an isolated synthetic Payments Service capture-retry case; live verification remains pending.
@@ -1742,6 +1744,14 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Add Ledger Service evaluation fixture
+
+- Added synthetic Ledger Service PR #32 and held-out refund PR #68, an isolated bank and a confirmed balanced-posting decision. The candidate and query omit the historical helper. The new document starts pending.
+- Offline tests cover query leakage, provenance, bank isolation and startup retention recovery. Updated catalog expectations after the initial backend runs exposed stale fixture counts.
+- Backend pytest passed 170 tests. Frontend Vitest passed 357 tests and the production build passed. No live provider calls were made.
+- The idle local API was refreshed with Hindsight autostart disabled; the read-only catalog exposed the new case and the frontend returned HTTP 200. Live verification remains pending.
+- Next, verify the case with an authorized local provider configuration.
 
 ### 2026-12-20 — Retry failed memory retention
 

@@ -1,5 +1,7 @@
 # Memory Lab
 
+The eighth synthetic case pairs Ledger Service PR #32 with held-out PR #68. The historical decision requires paired postings through the balanced transfer helper. The candidate and recall query omit the helper and source identifiers. Its isolated document starts pending; live verification remains pending.
+
 The seventh synthetic case pairs Payments Service PR #24 with held-out PR #61. It tests reuse of a stored gateway key after an uncertain capture outcome. The candidate and recall query omit the key rule. Its separate memory document starts pending; offline tests use a local fact double, and live verification remains pending.
 
 The sixth synthetic case uses Access Service PR #30 as history and PR #64 as the held-out permission removal candidate. The historical rule invalidates authorization cache entries. The candidate and recall query omit that answer and source identifiers. Offline tests cover provenance and isolation; live verification remains pending.

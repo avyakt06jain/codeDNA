@@ -9,6 +9,15 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from .constants import (
+    LEDGER_BANK_ID,
+    LEDGER_CANDIDATE_PR_DIFF,
+    LEDGER_CANDIDATE_PR_ID,
+    LEDGER_DECISION_ID,
+    LEDGER_DOCUMENT_ID,
+    LEDGER_PR_DIFF,
+    LEDGER_PR_ID,
+    LEDGER_REPOSITORY_ID,
+    LEDGER_REPOSITORY_SLUG,
     PAYMENTS_BANK_ID,
     PAYMENTS_CANDIDATE_PR_DIFF,
     PAYMENTS_CANDIDATE_PR_ID,
@@ -201,6 +210,11 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(Repository(
             id=PAYMENTS_REPOSITORY_ID, slug=PAYMENTS_REPOSITORY_SLUG,
             display_name="Payments Service (synthetic)", hindsight_bank_id=PAYMENTS_BANK_ID,
+        ))
+    if session.get(Repository, LEDGER_REPOSITORY_ID) is None:
+        session.add(Repository(
+            id=LEDGER_REPOSITORY_ID, slug=LEDGER_REPOSITORY_SLUG,
+            display_name="Ledger Service (synthetic)", hindsight_bank_id=LEDGER_BANK_ID,
         ))
     session.flush()
 
@@ -521,6 +535,35 @@ def seed_synthetic_provenance(session: Session) -> None:
         session.add(MemoryDocument(
             document_id=PAYMENTS_DOCUMENT_ID, repository_id=PAYMENTS_REPOSITORY_ID,
             decision_id=PAYMENTS_DECISION_ID, bank_id=PAYMENTS_BANK_ID, ingestion_status="pending",
+        ))
+    if session.get(PullRequest, LEDGER_PR_ID) is None:
+        session.add(PullRequest(
+            id=LEDGER_PR_ID, repository_id=LEDGER_REPOSITORY_ID, number=32,
+            title="Balance transfer postings", description="Synthetic historical ledger review.",
+            diff_text=LEDGER_PR_DIFF, created_at=datetime(2026, 10, 24, tzinfo=timezone.utc),
+        ))
+    if session.get(PullRequest, LEDGER_CANDIDATE_PR_ID) is None:
+        session.add(PullRequest(
+            id=LEDGER_CANDIDATE_PR_ID, repository_id=LEDGER_REPOSITORY_ID, number=68,
+            title="Add refund postings", description="Synthetic held-out ledger refund candidate.",
+            diff_text=LEDGER_CANDIDATE_PR_DIFF, created_at=datetime(2026, 11, 2, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(Decision, LEDGER_DECISION_ID) is None:
+        session.add(Decision(
+            id=LEDGER_DECISION_ID, repository_id=LEDGER_REPOSITORY_ID, source_pr_id=LEDGER_PR_ID,
+            title="Ledger entries must balance atomically",
+            rule_text="Use ledger.postBalancedTransfer for paired debit and credit postings.",
+            rationale="A partial posting leaves the ledger unbalanced if the second write fails.",
+            scope_json=json.dumps({"paths": ["src/ledger/**"], "operations": ["ledger posting"]}, sort_keys=True),
+            authority="reviewer_confirmed", status="active",
+            effective_at=datetime(2026, 10, 24, tzinfo=timezone.utc),
+        ))
+    session.flush()
+    if session.get(MemoryDocument, LEDGER_DOCUMENT_ID) is None:
+        session.add(MemoryDocument(
+            document_id=LEDGER_DOCUMENT_ID, repository_id=LEDGER_REPOSITORY_ID,
+            decision_id=LEDGER_DECISION_ID, bank_id=LEDGER_BANK_ID, ingestion_status="pending",
         ))
     session.commit()
 
