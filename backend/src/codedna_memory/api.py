@@ -24,7 +24,7 @@ from .database import (
 from .diff_parser import DiffValidationError
 from .evaluation import evaluate_comparison
 from .hindsight_runtime import get_runtime, shared_memory_client
-from .hindsight_service import MemoryRecallTimeoutError, MemoryRetentionError
+from .hindsight_service import HindsightMemoryService, MemoryRecallTimeoutError, MemoryRetentionError
 from .models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
 from .policy_service import FeedbackConflict, PolicyConflict, prepare_evolved_demo, record_feedback, supersede_decision
 from .review_model import GeminiReviewModel, ReviewModel, ReviewModelResponseError, ReviewModelTimeoutError, close_review_model
@@ -418,6 +418,38 @@ def create_app(
             payload["superseded_by_decision_id"] = None if successor is None else successor.id
             payload["memory"] = _memory_payload(session, decision.id)
             return payload
+
+    @app.post("/api/decisions/{decision_id}/retention/retry")
+    def retry_retention(decision_id: str) -> dict[str, Any]:
+        """Retry a failed document only after an explicit request."""
+        if memory_client_factory is None and get_runtime().status != "ready":
+            raise HTTPException(503, "hindsight_unavailable")
+        try:
+            factory = memory_client_factory or shared_memory_client
+            with factory() as client, sessions() as session:
+                if client is None:
+                    raise HTTPException(503, "hindsight_unavailable")
+                if session.bind is not None and session.bind.dialect.name == "sqlite":
+                    session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+                decision = session.get(Decision, decision_id)
+                if decision is None:
+                    raise HTTPException(404, "Decision not found")
+                document = session.scalar(select(MemoryDocument).where(MemoryDocument.decision_id == decision_id))
+                repository = session.get(Repository, decision.repository_id)
+                if document is None or repository is None:
+                    raise HTTPException(409, "memory_document_missing")
+                if document.ingestion_status != "failed":
+                    raise HTTPException(409, "memory_document_not_failed")
+                HindsightMemoryService(session, client).retain_decision(repository.slug, decision_id)
+                return {"decision_id": decision_id, "ingestion_status": "ready"}
+        except HTTPException:
+            raise
+        except MemoryRetentionError:
+            raise HTTPException(503, "hindsight_retain_failed") from None
+        except ValueError:
+            raise HTTPException(409, "invalid_memory_provenance") from None
+        except Exception:
+            raise HTTPException(503, "hindsight_unavailable") from None
 
     @app.get("/api/decisions/{decision_id}/lineage")
     def decision_lineage(decision_id: str) -> dict[str, Any]:

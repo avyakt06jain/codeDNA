@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+A failed memory document can be retried from Team DNA when Hindsight is ready. The retry endpoint accepts only failed documents, validates their repository and source provenance, and uses the existing document ID. Concurrent or completed attempts return HTTP 409. Provider failures return HTTP 503 and preserve the failed status without exposing provider details. Opening the page never initiates retention. Live retry remains unverified.
+
 Feedback may include a UUID `submission_id`. Repeating the same finding, action, actor and reason returns the original event; conflicting reuse returns HTTP 409. The workspace retains IDs in memory for the current page, including after a failed response. Reloading or leaving the page discards those IDs. Requests without an ID create a new event.
 
 Decision catalog, detail, and lineage reads require source PRs in the decision's repository. A mismatch returns HTTP 409 without returning the foreign source.

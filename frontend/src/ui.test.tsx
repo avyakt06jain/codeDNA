@@ -504,6 +504,9 @@ function installFetch(options?: {
         ],
       });
     }
+    if (path.endsWith("/retention/retry") && method === "POST") {
+      return json({ decision_id: "DEC-0103", ingestion_status: "ready" });
+    }
     if (path.startsWith("/api/decisions/")) {
       const id = path.split("/").filter(Boolean).pop();
       if (options?.decisionDetailPayload !== undefined) return json(options.decisionDetailPayload);
@@ -4067,4 +4070,29 @@ it("clears a missing active comparison and restores the latest completed result"
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/review-jobs/job-cmp"))).toHaveLength(1);
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/comparisons/latest"))).toHaveLength(1);
   expect(loadActiveJob("comparison", "pr-acme-87")).toBeNull();
+});
+
+
+it("retries failed memory retention only on an explicit action", async () => {
+  const detail = { ...decisions[0], memory: { document_id: "decision-DEC-0103", ingestion_status: "failed" } };
+  const fetchMock = installFetch({ decisionDetailPayload: detail });
+  renderAt("/repos/repo-acme-commerce/dna");
+  const retry = await screen.findByRole("button", { name: "Retry memory retention" });
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+  detail.memory.ingestion_status = "ready";
+  fireEvent.click(retry);
+  expect(await screen.findByText("Memory retention completed.")).toBeTruthy();
+  expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/retention/retry"))).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Retry memory retention" })).toBeNull();
+});
+
+it("disables memory retention retry when Hindsight is unavailable", async () => {
+  const fetchMock = installFetch({
+    hindsight: "unavailable",
+    decisionDetailPayload: { ...decisions[0], memory: { document_id: "decision-DEC-0103", ingestion_status: "failed" } },
+  });
+  renderAt("/repos/repo-acme-commerce/dna");
+  const retry = await screen.findByRole("button", { name: "Retry memory retention" });
+  expect((retry as HTMLButtonElement).disabled).toBe(true);
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });

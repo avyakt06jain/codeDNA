@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, type Decision, type Summary } from "../api";
 import { EmptyNote, ErrorNote, LoadingNote } from "../components/Status";
@@ -25,7 +25,7 @@ function summaryMatchesDecisions(summary: Summary, decisions: Decision[]): boole
 
 export function TeamDnaPage() {
   const { repoId = "" } = useParams();
-  const { prs } = useWorkspace();
+  const { prs, hindsight } = useWorkspace();
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,6 +34,10 @@ export function TeamDnaPage() {
   const [status, setStatus] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Decision | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryMessage, setRetryMessage] = useState("");
+  const selection = useRef("");
+  selection.current = `${repoId}:${selectedId ?? ""}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +74,36 @@ export function TeamDnaPage() {
       return next.some((item) => item.id === current) ? current : next[0].id;
     });
   }, [decisions, query, status]);
+
+  useEffect(() => {
+    setRetryMessage("");
+  }, [repoId, selectedId]);
+
+  async function retryRetention(decisionId: string) {
+    if (retrying) return;
+    const key = `${repoId}:${decisionId}`;
+    setRetrying(true);
+    setRetryMessage("");
+    try {
+      const updated = await api.retryRetention(decisionId, repoId);
+      if (selection.current === key) {
+        setDetail(updated);
+        setRetryMessage("Memory retention completed.");
+      }
+    } catch {
+      if (selection.current === key) {
+        setRetryMessage("Could not confirm memory retention. Check the decision status before retrying.");
+        try {
+          const updated = await api.decision(decisionId, repoId);
+          if (selection.current === key) setDetail(updated);
+        } catch {
+          // Keep the last verified detail.
+        }
+      }
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   useEffect(() => {
     if (!selectedId) return;
@@ -160,6 +194,16 @@ export function TeamDnaPage() {
               {shown.memory?.ingestion_status ? (
                 <p>Memory ingestion: {shown.memory.ingestion_status}{shown.memory.document_id ? ` · ${shown.memory.document_id}` : ""}</p>
               ) : null}
+              {shown.memory?.ingestion_status === "failed" ? (
+                <div>
+                  <button type="button" className="secondary" disabled={retrying || hindsight !== "ready"}
+                    onClick={() => void retryRetention(shown.id)}>
+                    {retrying ? "Retrying retention…" : "Retry memory retention"}
+                  </button>
+                  {hindsight !== "ready" ? <p className="quiet">Hindsight must be ready to retry.</p> : null}
+                </div>
+              ) : null}
+              {retryMessage ? <p role="status">{retryMessage}</p> : null}
               <Link className="primary inline" to={`/repos/${repoId}/dna/${shown.id}`}>View evolution</Link>
             </>
           ) : (

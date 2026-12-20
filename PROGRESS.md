@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Team DNA supports explicit retries for failed memory documents when Hindsight is ready; live retry remains unverified.
+
 - 2026-12-20: Memory Lab includes an isolated synthetic Payments Service capture-retry case; live verification remains pending.
 
 - 2026-12-20: Feedback submissions support idempotent retries with a client submission ID.
@@ -1740,6 +1742,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Retry failed memory retention
+
+- Added an explicit Team DNA action and API endpoint for failed memory documents. The API validates provenance, selects the repository bank, and reuses the document ID. Requests for nonfailed documents are rejected.
+- Backend pytest passed 169 tests. Frontend Vitest passed 357 tests and the production build passed. Tests use local provider doubles.
+- The idle local API was refreshed with Hindsight autostart disabled. Health and the frontend responded successfully. Live retention retry remains unverified.
+- Next, verify a failed-document retry with an authorized local Hindsight configuration.
 
 ### 2026-12-20 — Add Payments Service evaluation fixture
 

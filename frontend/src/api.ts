@@ -1013,6 +1013,15 @@ export const api = {
   decision: async (decisionId: string, repositoryId: string) => normalizeDecisionDetail(
     await request<unknown>(`/api/decisions/${decisionId}`), decisionId, repositoryId,
   ),
+  retryRetention: async (decisionId: string, repositoryId: string) => {
+    const result = await request<unknown>(`/api/decisions/${decisionId}/retention/retry`, { method: "POST" });
+    if (!isRecord(result) || result.decision_id !== decisionId || result.ingestion_status !== "ready") {
+      throw new Error("The retention response failed validation. Check the decision status before retrying.");
+    }
+    return normalizeDecisionDetail(
+      await request<unknown>(`/api/decisions/${decisionId}`), decisionId, repositoryId,
+    );
+  },
   lineage: async (decisionId: string, repositoryId: string) => normalizeLineage(
     await request<unknown>(`/api/decisions/${decisionId}/lineage`), decisionId, repositoryId,
   ),

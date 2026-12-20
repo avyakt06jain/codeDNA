@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Manual retry of failed memory retention is available in Team DNA when Hindsight is ready. Offline tests cover status transitions and provenance; live retry remains unverified.
+
 > Payments Service adds a seventh isolated synthetic evaluation case covering capture retry identity. Offline leakage and provenance checks cover it; live verification remains pending.
 
 > Feedback submissions now support idempotent retries. Local tests cover concurrent retries and conflicting payloads.

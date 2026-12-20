@@ -271,3 +271,55 @@ def test_feedback_submission_is_idempotent_under_concurrent_retries(tmp_path):
                 reason="Useful here", confirm_as_policy=False, submission_id=submission_id,
             )
         assert len(session.query(FeedbackEvent).all()) == 1
+
+
+def test_failed_memory_retention_can_be_retried_explicitly(tmp_path):
+    url = f"sqlite+pysqlite:///{tmp_path / 'retry.db'}"
+
+    class Client:
+        def __init__(self):
+            self.calls = []
+            self.fail = False
+
+        def retain(self, **kwargs):
+            self.calls.append(kwargs["document_id"])
+            if self.fail:
+                raise RuntimeError("private provider details")
+
+    client = Client()
+    app = create_app(database_url=url, memory_client_factory=lambda: nullcontext(client))
+    endpoint = next(route.endpoint for route in app.routes if route.path == "/api/decisions/{decision_id}/retention/retry")
+    engine = create_database_engine(url)
+    with session_factory(engine)() as session:
+        document = session.get(MemoryDocument, "decision-DEC-0042")
+        assert document is not None
+        document.ingestion_status = "failed"
+        session.commit()
+
+    assert endpoint(DECISION_ID) == {"decision_id": DECISION_ID, "ingestion_status": "ready"}
+    assert client.calls == ["decision-DEC-0042"]
+    with pytest.raises(HTTPException) as conflict:
+        endpoint(DECISION_ID)
+    assert conflict.value.status_code == 409
+    assert len(client.calls) == 1
+
+    with session_factory(engine)() as session:
+        document = session.get(MemoryDocument, "decision-DEC-0042")
+        document.ingestion_status = "failed"
+        session.commit()
+    client.fail = True
+    with pytest.raises(HTTPException) as failure:
+        endpoint(DECISION_ID)
+    assert failure.value.status_code == 503
+    assert failure.value.detail == "hindsight_retain_failed"
+    with session_factory(engine)() as session:
+        document = session.get(MemoryDocument, "decision-DEC-0042")
+        assert document.ingestion_status == "failed"
+        assert document.last_error == "hindsight_retain_failed"
+        document.bank_id = "foreign-bank"
+        session.commit()
+    with pytest.raises(HTTPException) as provenance:
+        endpoint(DECISION_ID)
+    assert provenance.value.status_code == 409
+    assert len(client.calls) == 2
+    engine.dispose()
