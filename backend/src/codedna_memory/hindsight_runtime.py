@@ -48,10 +48,18 @@ def boot_hindsight_server() -> tuple[Any, Any]:
 
 
 def retain_outstanding_documents(session: Session, client: Any) -> None:
+    # A prior process may have submitted a processing document already. Leave
+    # retries to the explicit Team DNA action instead of repeating provider work.
+    interrupted = session.scalars(
+        select(MemoryDocument).where(MemoryDocument.ingestion_status == "processing")
+    ).all()
+    for document in interrupted:
+        document.ingestion_status = "failed"
+        document.last_error = "hindsight_retention_interrupted"
+    session.commit()
+
     documents = session.scalars(
-        select(MemoryDocument).where(
-            MemoryDocument.ingestion_status.in_(("pending", "processing", "failed"))
-        )
+        select(MemoryDocument).where(MemoryDocument.ingestion_status == "pending")
     ).all()
     for document in documents:
         repository = session.get(Repository, document.repository_id)
@@ -131,7 +139,7 @@ class SharedHindsightRuntime:
                     return
             with sessions() as session:
                 if os.getenv("CODEDNA_DEMO_SCENE") == "evolved":
-                    prepare_evolved_demo(session, memory_client=client)
+                    prepare_evolved_demo(session)
                 retain_outstanding_documents(session, client)
             base_url = str(server.url)
             with self._state:

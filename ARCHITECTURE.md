@@ -85,7 +85,7 @@
 
 > The Memory Lab grounded-finding guardrail requires every team finding to carry citations, with all cited IDs in the validated evidence set.
 
-> Startup retries pending, failed and interrupted `processing` memory documents using their stable document IDs. A failed transaction is rolled back before attempting the next document.
+> Startup retains pending documents only. Interrupted `processing` documents become failed with `hindsight_retention_interrupted`; failed documents require an explicit retry. A failed transaction is rolled back before attempting the next document.
 
 > The Gemini adapter requires an explicit structured `findings` array. Missing or malformed responses fail the review with `review_model_invalid_response`; an explicit empty array remains valid.
 

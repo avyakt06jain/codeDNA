@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Startup leaves failed retention for explicit retry and marks interrupted processing failed.
+
 - 2026-12-20: Job timestamps advance at browser precision when the clock stalls or regresses.
 
 - 2026-12-20: Review citations recheck stored provenance after generation.
@@ -1750,6 +1752,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Avoid automatic retention replay
+
+- Startup retains pending documents only. Interrupted processing becomes failed with a safe error code, and failed documents require explicit Team DNA retry. The evolved scene follows the same rule.
+- Backend pytest passed 178 tests, including repeated startup and evolved-scene coverage with local doubles. Frontend Vitest passed 357 tests and the production build passed. No live provider calls were made.
+- The idle local API was refreshed with Hindsight autostart disabled. Health and the frontend responded successfully.
+- Next, verify the retry workflow with an authorized local Hindsight configuration.
 
 ### 2026-12-20 — Advance job timestamps at browser precision
 

@@ -36,13 +36,13 @@ def test_boot_stops_started_server_when_client_construction_fails(monkeypatch):
     assert stopped == [{"timeout": 60}]
 
 
-def test_startup_retries_interrupted_retains_without_reprocessing_ready_documents(tmp_path):
+def test_startup_retains_pending_without_repeating_failed_or_interrupted_requests(tmp_path):
     engine = create_database_engine(f"sqlite:///{tmp_path / 'retention.sqlite3'}")
     initialize_schema(engine)
     with session_factory(engine)() as session:
         seed_synthetic_provenance(session)
         session.get(MemoryDocument, DOCUMENT_ID).ingestion_status = "processing"
-        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "pending"
         session.get(MemoryDocument, BILLING_DOCUMENT_ID).ingestion_status = "failed"
         session.get(MemoryDocument, WAREHOUSE_DOCUMENT_ID).ingestion_status = "ready"
         session.get(MemoryDocument, NOTIFICATIONS_DOCUMENT_ID).ingestion_status = "ready"
@@ -62,12 +62,14 @@ def test_startup_retries_interrupted_retains_without_reprocessing_ready_document
 
         client = Client()
         retain_outstanding_documents(session, client)
-        assert set(client.calls) == {DOCUMENT_ID, BILLING_DOCUMENT_ID}
-        assert session.get(MemoryDocument, DOCUMENT_ID).ingestion_status == "ready"
+        assert client.calls == [ANALYTICS_DOCUMENT_ID]
+        interrupted = session.get(MemoryDocument, DOCUMENT_ID)
+        assert interrupted.ingestion_status == "failed"
+        assert interrupted.last_error == "hindsight_retention_interrupted"
         assert session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status == "ready"
-        failed = session.get(MemoryDocument, BILLING_DOCUMENT_ID)
-        assert failed.ingestion_status == "failed"
-        assert failed.last_error == "hindsight_retain_failed"
+        assert session.get(MemoryDocument, BILLING_DOCUMENT_ID).ingestion_status == "failed"
+        retain_outstanding_documents(session, client)
+        assert client.calls == [ANALYTICS_DOCUMENT_ID]
 
 
 def test_startup_continues_after_a_failed_database_transaction(tmp_path, monkeypatch):
@@ -210,3 +212,33 @@ def test_shutdown_during_boot_cannot_publish_or_stop_a_newer_runtime(monkeypatch
     assert not resources[1][0].stopped and not resources[1][1].closed
     assert runtime.status == "ready" and runtime.base_url == "http://test-1"
     runtime.shutdown()
+
+
+def test_evolved_startup_does_not_retain_failed_document(tmp_path, monkeypatch):
+    from codedna_memory.constants import SUPERSEDING_DOCUMENT_ID
+    from codedna_memory.policy_service import prepare_evolved_demo
+
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'evolved-retry.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        prepare_evolved_demo(session)
+        for document in session.query(MemoryDocument).all():
+            document.ingestion_status = "ready"
+        session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID).ingestion_status = "failed"
+        session.commit()
+
+    calls = []
+    client = SimpleNamespace(retain=lambda **kwargs: calls.append(kwargs["document_id"]))
+    server = SimpleNamespace(url="http://localhost:1234", stop=lambda **kwargs: None)
+    monkeypatch.setenv("CODEDNA_DEMO_SCENE", "evolved")
+    monkeypatch.setattr("codedna_memory.hindsight_runtime.boot_hindsight_server", lambda: (server, client))
+    runtime = SharedHindsightRuntime()
+    runtime._boot(sessions, runtime._generation)
+    assert runtime.status == "ready"
+    assert calls == []
+    with sessions() as session:
+        assert session.get(MemoryDocument, SUPERSEDING_DOCUMENT_ID).ingestion_status == "failed"
+    runtime.shutdown()
+    engine.dispose()

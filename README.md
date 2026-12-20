@@ -84,7 +84,7 @@ Diff validation checks both header paths and rejects unsafe paths, including Win
 
 Memory Lab checks citations on each team finding before reporting a grounded result.
 
-Hindsight startup retries interrupted document retention using the same document ID. Ready documents are skipped.
+Hindsight startup retains pending documents. Interrupted processing is marked failed, and failed documents require an explicit Team DNA retry when Hindsight is ready.
 
 An absent or malformed model response fails the review. A completed review with no findings requires an explicit empty findings array from the model.
 
