@@ -4096,3 +4096,36 @@ it("disables memory retention retry when Hindsight is unavailable", async () => 
   expect((retry as HTMLButtonElement).disabled).toBe(true);
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
+
+it("checks uncertain retention without replaying the request", async () => {
+  const detail = { ...decisions[0], memory: { document_id: "decision-DEC-0103", ingestion_status: "failed" } };
+  const fetchMock = installFetch({ decisionDetailPayload: detail });
+  const fallback = fetchMock.getMockImplementation()!;
+  let posted = false;
+  let failRead = true;
+  fetchMock.mockImplementation(async (input, init) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const path = new URL(raw, "http://localhost").pathname;
+    if (path.endsWith("/retention/retry")) {
+      posted = true;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("Timed out", "AbortError")));
+      });
+    }
+    if (posted && failRead && path === "/api/decisions/DEC-0103") {
+      failRead = false;
+      return json({ detail: "Unavailable" }, 503);
+    }
+    return fallback(input, init);
+  });
+  renderAt("/repos/repo-acme-commerce/dna");
+  fireEvent.click(await screen.findByRole("button", { name: "Retry memory retention" }));
+  const check = await screen.findByRole("button", { name: "Check memory status" });
+  await waitFor(() => expect((check as HTMLButtonElement).disabled).toBe(false));
+  expect((screen.getByRole("button", { name: "Retry memory retention" }) as HTMLButtonElement).disabled).toBe(true);
+  detail.memory.ingestion_status = "ready";
+  fireEvent.click(check);
+  expect(await screen.findByText("Memory status refreshed.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Retry memory retention" })).toBeNull();
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(1);
+});

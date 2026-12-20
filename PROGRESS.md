@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Team DNA bounds retention retries and offers read-only recovery after an uncertain response.
+
 - 2026-12-20: Startup leaves failed retention for explicit retry and marks interrupted processing failed.
 
 - 2026-12-20: Job timestamps advance at browser precision when the clock stalls or regresses.
@@ -1752,6 +1754,12 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Recover uncertain retention requests
+
+- Team DNA bounds retry and status requests. After an uncertain response it checks stored status once and offers a read-only check while the state remains unresolved. It never automatically repeats retention.
+- Backend pytest passed 178 tests. Frontend Vitest passed 358 tests and the production build passed. The new UI test covers a timed-out retry, failed status read, and manual recovery. No live provider calls were made.
+- Next, verify the retry workflow with an authorized local Hindsight configuration.
 
 ### 2026-12-20 — Avoid automatic retention replay
 

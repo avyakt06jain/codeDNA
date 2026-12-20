@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Team DNA now recovers uncertain retention requests through bounded, read-only status checks. Offline UI tests cover recovery without replaying the request.
+
 > Job stage timestamps now advance at browser precision under clock stalls or regressions. Offline tests cover worker and restart transitions.
 
 > Review citations now recheck stored document, source PR and bank identity after generation. Local tests cover concurrent provenance changes.

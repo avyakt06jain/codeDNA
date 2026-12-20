@@ -36,6 +36,7 @@ export function TeamDnaPage() {
   const [detail, setDetail] = useState<Decision | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [retryMessage, setRetryMessage] = useState("");
+  const [needsCheck, setNeedsCheck] = useState(false);
   const selection = useRef("");
   selection.current = `${repoId}:${selectedId ?? ""}`;
 
@@ -77,6 +78,7 @@ export function TeamDnaPage() {
 
   useEffect(() => {
     setRetryMessage("");
+    setNeedsCheck(false);
   }, [repoId, selectedId]);
 
   async function retryRetention(decisionId: string) {
@@ -93,12 +95,42 @@ export function TeamDnaPage() {
     } catch {
       if (selection.current === key) {
         setRetryMessage("Could not confirm memory retention. Check the decision status before retrying.");
+        setNeedsCheck(true);
         try {
-          const updated = await api.decision(decisionId, repoId);
-          if (selection.current === key) setDetail(updated);
+          const updated = await api.retentionStatus(decisionId, repoId);
+          if (selection.current === key) {
+            setDetail(updated);
+            setNeedsCheck(!["ready", "failed"].includes(updated.memory?.ingestion_status ?? ""));
+            setRetryMessage(updated.memory?.ingestion_status === "ready"
+              ? "Memory retention completed."
+              : updated.memory?.ingestion_status === "failed"
+                ? "Memory retention failed. You can retry when ready."
+                : "Memory status is not final. Check again before retrying.");
+          }
         } catch {
-          // Keep the last verified detail.
+          // Keep the last verified detail and require a read-only status check.
         }
+      }
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  async function checkRetention(decisionId: string) {
+    if (retrying) return;
+    const key = `${repoId}:${decisionId}`;
+    setRetrying(true);
+    try {
+      const updated = await api.retentionStatus(decisionId, repoId);
+      if (selection.current === key) {
+        setDetail(updated);
+        setNeedsCheck(!["ready", "failed"].includes(updated.memory?.ingestion_status ?? ""));
+        setRetryMessage("Memory status refreshed.");
+      }
+    } catch {
+      if (selection.current === key) {
+        setNeedsCheck(true);
+        setRetryMessage("Could not read memory status. Check again before retrying.");
       }
     } finally {
       setRetrying(false);
@@ -196,12 +228,16 @@ export function TeamDnaPage() {
               ) : null}
               {shown.memory?.ingestion_status === "failed" ? (
                 <div>
-                  <button type="button" className="secondary" disabled={retrying || hindsight !== "ready"}
+                  <button type="button" className="secondary" disabled={retrying || needsCheck || hindsight !== "ready"}
                     onClick={() => void retryRetention(shown.id)}>
                     {retrying ? "Retrying retention…" : "Retry memory retention"}
                   </button>
                   {hindsight !== "ready" ? <p className="quiet">Hindsight must be ready to retry.</p> : null}
                 </div>
+              ) : null}
+              {needsCheck || shown.memory?.ingestion_status === "processing" || shown.memory?.ingestion_status === "pending" ? (
+                <button type="button" className="secondary" disabled={retrying}
+                  onClick={() => void checkRetention(shown.id)}>Check memory status</button>
               ) : null}
               {retryMessage ? <p role="status">{retryMessage}</p> : null}
               <Link className="primary inline" to={`/repos/${repoId}/dna/${shown.id}`}>View evolution</Link>

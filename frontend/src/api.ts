@@ -312,6 +312,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function requestRetention<T>(path: string, init?: RequestInit): Promise<T> {
+  const controller = new AbortController();
+  const timeoutMs = import.meta.env.MODE === "test" ? 50 : init?.method === "POST" ? 70_000 : 10_000;
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await request<T>(path, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 async function requestJobRead<T>(path: string): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
@@ -1013,14 +1024,21 @@ export const api = {
   decision: async (decisionId: string, repositoryId: string) => normalizeDecisionDetail(
     await request<unknown>(`/api/decisions/${decisionId}`), decisionId, repositoryId,
   ),
+  retentionStatus: async (decisionId: string, repositoryId: string) => normalizeDecisionDetail(
+    await requestRetention<unknown>(`/api/decisions/${decisionId}`), decisionId, repositoryId,
+  ),
   retryRetention: async (decisionId: string, repositoryId: string) => {
-    const result = await request<unknown>(`/api/decisions/${decisionId}/retention/retry`, { method: "POST" });
+    const result = await requestRetention<unknown>(`/api/decisions/${decisionId}/retention/retry`, { method: "POST" });
     if (!isRecord(result) || result.decision_id !== decisionId || result.ingestion_status !== "ready") {
       throw new Error("The retention response failed validation. Check the decision status before retrying.");
     }
-    return normalizeDecisionDetail(
-      await request<unknown>(`/api/decisions/${decisionId}`), decisionId, repositoryId,
+    const detail = normalizeDecisionDetail(
+      await requestRetention<unknown>(`/api/decisions/${decisionId}`), decisionId, repositoryId,
     );
+    if (detail.memory?.ingestion_status !== "ready") {
+      throw new Error("The retention status could not be confirmed.");
+    }
+    return detail;
   },
   lineage: async (decisionId: string, repositoryId: string) => normalizeLineage(
     await request<unknown>(`/api/decisions/${decisionId}/lineage`), decisionId, repositoryId,

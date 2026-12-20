@@ -1,5 +1,7 @@
 # Living policy and feedback
 
+Team DNA bounds retry requests to 70 seconds and status reads to 10 seconds. After an uncertain retry it reads the stored decision once. If the state remains unknown or processing, the user can check again without sending another retry. Only a verified failed state enables another retry when Hindsight is ready. A timeout does not cancel work already received by the server.
+
 A failed memory document can be retried from Team DNA when Hindsight is ready. The retry endpoint accepts only failed documents, validates their repository and source provenance, and uses the existing document ID. Concurrent or completed attempts return HTTP 409. Provider failures return HTTP 503 and preserve the failed status without exposing provider details. Opening the page never initiates retention. Live retry remains unverified.
 
 Feedback may include a UUID `submission_id`. Repeating the same finding, action, actor and reason returns the original event; conflicting reuse returns HTTP 409. The workspace retains IDs in memory for the current page, including after a failed response. Reloading or leaving the page discards those IDs. Requests without an ID create a new event.

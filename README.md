@@ -1,5 +1,7 @@
 # CodeDNA
 
+If a Team DNA retention retry times out, use **Check memory status** to refresh the stored state. The check does not start another retention request.
+
 Background job timestamps advance across stage changes even if the local clock stalls.
 
 Review citations are checked again against current stored provenance after generation. A changed source or memory document can cause a finding to be dropped.

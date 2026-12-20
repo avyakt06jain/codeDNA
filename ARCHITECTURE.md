@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Team DNA bounds retention requests and checks the stored decision after an uncertain retry. Status checks are read-only and validate decision identity. A retry remains disabled until the status is known.
+
 > Job updates advance at millisecond precision even when the wall clock stalls or regresses. This preserves the workspace's strict progression checks.
 
 > Review validation refreshes document, source PR and repository identity after model generation. Changed provenance or a document no longer ready removes the evidence and rejects its citations before persistence.
