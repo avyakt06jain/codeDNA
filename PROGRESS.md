@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-20: Review citations recheck stored provenance after generation.
+
 - 2026-12-20: Standalone review recovery excludes comparison-linked runs, including partial comparisons.
 
 - 2026-12-20: Memory Lab includes an isolated synthetic Ledger Service balanced-posting case; live verification remains pending.
@@ -1746,6 +1748,14 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-20 — Recheck review evidence provenance
+
+- After generation, review validation refreshes document, source PR and repository identity. Changed provenance removes the evidence and prevents its citation.
+- Offline tests cover source identity, PR number, document status, document bank and repository bank changes during generation.
+- Backend pytest passed 176 tests; frontend Vitest passed 357 tests and the production build passed. No live provider calls were made.
+- The idle local API was refreshed with Hindsight autostart disabled. Health and the frontend responded successfully.
+- Next, verify the live review workflow with an authorized local provider configuration.
 
 ### 2026-12-20 — Isolate comparison results from standalone recovery
 

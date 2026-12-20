@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .diff_parser import ParsedDiff, build_memory_query, parse_unified_diff
 from .hindsight_service import HindsightMemoryService
-from .models import Decision, Finding, FindingEvidence, PullRequest, Repository, ReviewRun
+from .models import Decision, Finding, FindingEvidence, MemoryDocument, PullRequest, Repository, ReviewRun
 from .review_model import ReviewModel
 from .review_schemas import CandidateFinding
 
@@ -49,6 +49,27 @@ def decision_applies_to_path(decision: Decision, path: str) -> bool:
         and bool(paths)
         and all(isinstance(pattern, str) and bool(pattern.strip()) for pattern in paths)
         and any(fnmatchcase(path, pattern) for pattern in paths)
+    )
+
+
+def evidence_identity_is_current(
+    session: Session, item: dict[str, Any], decision: Decision, repository: Repository
+) -> bool:
+    """Recheck the stored provenance of a previously validated evidence snapshot."""
+    document = session.get(MemoryDocument, item["document_id"], populate_existing=True)
+    source = session.get(PullRequest, decision.source_pr_id, populate_existing=True)
+    return (
+        document is not None
+        and document.decision_id == decision.id
+        and document.repository_id == repository.id
+        and document.bank_id == repository.hindsight_bank_id == item["bank_id"]
+        and document.ingestion_status == "ready"
+        and item["repository_id"] == repository.id
+        and item["repository_slug"] == repository.slug
+        and source is not None
+        and source.id == item["source_pr_id"]
+        and source.repository_id == repository.id
+        and source.number == item["source_pr_number"]
     )
 
 
@@ -175,11 +196,16 @@ class ReviewService:
                 and (not historical_only or decision_is_historical(self._session, decision, pull_request))
                 and (decision.rule_text, decision.rationale) == prompt_rules[decision.id]
             }
+            repository = self._session.get(Repository, repository.id, populate_existing=True)
             retained = []
             for item in retrieval["validated_evidence"]:
-                if item["decision_id"] in decisions_by_id:
+                decision = decisions_by_id.get(item["decision_id"])
+                if repository is not None and decision is not None and evidence_identity_is_current(
+                    self._session, item, decision, repository
+                ):
                     retained.append(item)
                 else:
+                    decisions_by_id.pop(item["decision_id"], None)
                     retrieval["rejected_evidence"].append({
                         "fact_id": item["fact_id"], "reason": "decision_changed_during_review",
                     })

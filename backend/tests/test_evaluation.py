@@ -58,7 +58,7 @@ from codedna_memory.database import (
 )
 from codedna_memory.diff_parser import build_memory_query, parse_unified_diff
 from codedna_memory.evaluation import evaluate_comparison
-from codedna_memory.models import Decision, MemoryDocument, PullRequest, ReviewJob, ReviewRun
+from codedna_memory.models import Decision, MemoryDocument, PullRequest, Repository, ReviewJob, ReviewRun
 from codedna_memory.provenance import ProvenanceError, validate_recalled_fact
 from codedna_memory.review_schemas import CandidateFinding, ReviewModelOutput
 from codedna_memory.review_service import ReviewService, serialize_review
@@ -700,3 +700,43 @@ def test_ledger_fixture_is_held_out_and_repository_isolated(tmp_path):
     assert case["source_pr_id"] == LEDGER_PR_ID
     assert case["decision_id"] == LEDGER_DECISION_ID
     assert case["latest_evaluation"] is None
+
+
+@pytest.mark.parametrize("change", ["source", "source_number", "document_status", "document_bank", "repository_bank"])
+def test_provenance_change_during_generation_rejects_stale_citation(tmp_path, change):
+    engine = create_database_engine(f"sqlite:///{tmp_path / 'provenance-race.sqlite3'}")
+    initialize_schema(engine)
+    sessions = session_factory(engine)
+    with sessions() as session:
+        seed_synthetic_provenance(session)
+        session.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "ready"
+        session.commit()
+
+    class ChangingSourceModel(AnalyticsEvaluationModel):
+        def generate(self, parsed, evidence):
+            with sessions() as other:
+                other.connection().exec_driver_sql("PRAGMA busy_timeout=0")
+                if change == "source":
+                    other.get(Decision, ANALYTICS_DECISION_ID).source_pr_id = ANALYTICS_CANDIDATE_PR_ID
+                elif change == "source_number":
+                    other.get(PullRequest, ANALYTICS_PR_ID).number = 999
+                elif change == "document_status":
+                    other.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).ingestion_status = "failed"
+                elif change == "document_bank":
+                    other.get(MemoryDocument, ANALYTICS_DOCUMENT_ID).bank_id = "foreign-bank"
+                else:
+                    repository = other.get(Repository, "repo-analytics-service")
+                    repository.hindsight_bank_id = "changed-bank"
+                other.commit()
+            return super().generate(parsed, evidence)
+
+    with sessions() as session:
+        run = ReviewService(session, ChangingSourceModel()).run(
+            pr_id=ANALYTICS_CANDIDATE_PR_ID, memory_client=AnalyticsRecallClient()
+        )
+        result = serialize_review(session, run)
+        assert result["findings"] == []
+        assert result["retrieval"]["validated_evidence"] == []
+        assert result["retrieval"]["rejected_evidence"] == [
+            {"fact_id": "fact-analytics-1", "reason": "decision_changed_during_review"}
+        ]

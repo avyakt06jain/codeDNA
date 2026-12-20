@@ -22,6 +22,8 @@ Both diff header paths are checked for traversal, absolute paths and Windows dri
 
 The Gemini adapter requires a structured response with an explicit `findings` array. Empty or malformed responses fail with `review_model_invalid_response`; an explicit empty array is valid. Background jobs record the safe code and synchronous requests return HTTP 503.
 
+Before persisting findings, the engine also refreshes the memory document, source PR and repository. Changed document status, bank, source identity or PR number removes the evidence and rejects its citations with the existing decision-changed reason.
+
 Remote recall and generation precede the review's first database write. Before persisting findings, the engine refreshes decision status, authority, repository and prompt text. Changed decisions are removed from validated evidence and their citations are rejected. This keeps SQLite write transactions short while protecting the policy boundary.
 
 The synchronous review endpoint returns HTTP 503 when a requested memory client is unavailable, without creating a review run. Explicit baseline requests remain available independently.

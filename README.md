@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review citations are checked again against current stored provenance after generation. A changed source or memory document can cause a finding to be dropped.
+
 Review Workspace restores standalone reviews separately from Memory Lab comparisons. A failed comparison's partial result remains attached to its job.
 
 Memory Lab includes a synthetic Ledger Service case for balanced postings. Its held-out refund omits the historical posting helper. Live verification remains pending.

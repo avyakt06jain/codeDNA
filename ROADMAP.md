@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Review citations now recheck stored document, source PR and bank identity after generation. Local tests cover concurrent provenance changes.
+
 > Standalone review recovery excludes comparison runs, including partial comparisons. Local tests cover completed and failed comparisons.
 
 > Ledger Service adds an eighth isolated synthetic evaluation case for paired debit and credit postings. Offline leakage and provenance checks cover it; live verification remains pending.
