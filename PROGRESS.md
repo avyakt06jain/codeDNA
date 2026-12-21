@@ -172,7 +172,7 @@
 - Review Workspace and Memory Lab both queue persisted background jobs and poll explicit stages.
 - The evolved judge scene is idempotent: `DEC-0103` stays the active shipping rule, and Analytics Service keeps UTC decision `DEC-0211`.
 - API startup reconciles stale queued/running jobs to explicit failed state, health reports the count, and the UI explains that a new review is required for a safe retry.
-- The labeled evaluation set now has two distinct repository cases: Acme shipping policy and Analytics timestamp policy. Analytics PR #29 omits the expected answer and retrieves only validated `DEC-0211` from source PR #11 in its own bank.
+- The evaluation set has eight distinct repository cases; Acme shipping and Analytics timestamp cases have recorded live comparisons, while six later fixtures remain pending live provider verification. Analytics PR #29 omits the expected answer and retrieves only validated `DEC-0211` from source PR #11 in its own bank.
 - Memory Lab restores the latest completed comparison for the selected PR after refresh from persisted SQLite runs, without posting a job or calling Hindsight/Gemini again.
 - Review evidence and feedback now preserve keyboard position: focus enters each surface, returns to its trigger on close, and the feedback dialog contains Tab navigation plus Escape dismissal.
 - Review and Memory Lab progress now use one persistent polite/atomic live region per page; duplicate visible status text is hidden from accessibility APIs, and comparison stages use comparison-specific wording.
@@ -306,6 +306,13 @@
 Keep the demo services stopped between sessions; start them with the documented local commands when interactive verification is needed. Durable workers remain deferred until deployment/runtime requirements are chosen.
 
 ## Session Log
+
+### 2026-12-21 — Correct demo reset bank count
+
+- Goal: Reconcile the G5 roadmap and observed-state summary with the eight-bank reset registry.
+- Implemented: Updated the two remaining current-state references that still described only two evaluation banks.
+- Checks: Confirmed `DEMO_BANKS` contains eight entries and `EVALUATION_CASE_SPECS` contains eight cases; `git diff --check` passed. No backend/frontend code changed, and no provider calls were made.
+- Next: Verify additional fixture comparisons only when providers are deliberately enabled.
 
 ### 2026-12-21 — Reconcile evaluation breadth and verification status
 
