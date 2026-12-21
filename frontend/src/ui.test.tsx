@@ -279,6 +279,7 @@ function installFetch(options?: {
   comparisonJobPayload?: unknown;
   comparisonJobPayloads?: unknown[];
   missingReviewJob?: boolean;
+  missingReviewJobAfterPoll?: number;
   missingComparisonJob?: boolean;
   activeReviewJob?: boolean;
   activeComparisonJob?: boolean;
@@ -330,6 +331,7 @@ function installFetch(options?: {
 }) {
   const hindsight = options?.hindsight ?? "ready";
   let reviewPollFailures = options?.reviewPollFailures ?? 0;
+  let reviewPollReads = 0;
   let reviewPollHangs = options?.reviewPollHangs ?? 0;
   let comparisonPollFailures = options?.comparisonPollFailures ?? 0;
   const reviewJobPayloads = [...(options?.reviewJobPayloads ?? [])];
@@ -541,6 +543,7 @@ function installFetch(options?: {
       return json({ pr_id: path.split("/")[3], job_id: "job-review", kind: "review", status: "queued", stage: "queued", reused: options?.reusedReviewStart === true, created_at: jobCreatedAt, updated_at: jobCreatedAt }, 202);
     }
     if (path === "/api/review-jobs/job-review") {
+      reviewPollReads += 1;
       if (options?.reviewPollGate) await options.reviewPollGate;
       if (reviewPollHangs > 0) {
         reviewPollHangs -= 1;
@@ -549,7 +552,9 @@ function installFetch(options?: {
         });
       }
       if (options?.pollDelayMs) await new Promise((resolve) => setTimeout(resolve, options.pollDelayMs));
-      if (options?.missingReviewJob) return json({ detail: "job not found" }, 404);
+      if (options?.missingReviewJob || reviewPollReads >= (options?.missingReviewJobAfterPoll ?? Number.MAX_SAFE_INTEGER)) {
+        return json({ detail: "job not found" }, 404);
+      }
       if (reviewPollFailures > 0) {
         reviewPollFailures -= 1;
         return json({ detail: "temporary outage" }, 503);
@@ -2255,6 +2260,17 @@ it("checks an existing review again after bounded polling is exhausted", async (
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/review-jobs/job-review"))).toHaveLength(5);
   expect(loadActiveJob("review", "pr-acme-87")).toBeNull();
   expect(screen.queryByText("Active job details")).toBeNull();
+});
+
+it("uses the saved baseline mode when a manual job check finds the job missing", async () => {
+  saveActiveJob("review", "pr-acme-87", "job-review", { reviewMode: "baseline" });
+  const fetchMock = installFetch({ reviewPollFailures: 4, missingReviewJobAfterPoll: 5, latestReview: true });
+  renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
+  fireEvent.click(await screen.findByRole("button", { name: "Check review again" }));
+  expect(await screen.findByText("Baseline review")).toBeTruthy();
+  expect(fetchMock.mock.calls.some((entry) => String(entry[0]).includes("/reviews/latest?mode=baseline"))).toBe(true);
+  expect(fetchMock.mock.calls.some((entry) => String(entry[0]).includes("/reviews/latest?mode=memory"))).toBe(false);
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 
 it("clears a missing active review and restores the latest completed result", async () => {

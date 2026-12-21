@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
-> Missing review-job recovery uses the mode recorded with the validated job locator to select the matching latest saved review. It never substitutes memory-mode history for a known baseline job.
+> Automatic and manual missing review-job recovery use the mode recorded with the validated job locator to select the matching latest saved review. They never substitute memory-mode history for a known baseline job.
 
 > Startup records pre-retention failures on pending memory documents as failed. Conditional updates preserve any state already written by another caller. Invalid provenance prevents a provider request.
 

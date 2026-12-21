@@ -1,6 +1,6 @@
 # CodeDNA
 
-When a saved review job is no longer available, recovery checks the latest saved review in that job's recorded mode.
+When a saved review job is no longer available, automatic and manual recovery check the latest saved review in that job's recorded mode.
 
 Startup marks pending documents failed when retention cannot begin. Check Team DNA for failed documents after correcting their provenance or storage issues. Startup does not retry failed documents.
 

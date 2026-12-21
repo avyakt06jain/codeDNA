@@ -328,7 +328,7 @@ export function ReviewPage() {
       terminal = reason instanceof TerminalJobError;
       if (reason instanceof MissingJobError) {
         try {
-          const restored = await api.latestReview(prId, repoId, repositorySlug, "memory");
+          const restored = await api.latestReview(prId, repoId, repositorySlug, expectedMode);
           if (!alive.current) return;
           if (restored) {
             setReview(restored);
