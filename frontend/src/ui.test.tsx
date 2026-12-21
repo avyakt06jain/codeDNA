@@ -435,8 +435,9 @@ function installFetch(options?: {
         && (options.latestReviewAfterRead === undefined || latestReviewReads >= options.latestReviewAfterRead);
       const latestReview = typeof options?.latestReview === "object" && options.latestReview !== null
         ? options.latestReview
-        : review;
-      return json({ pr_id: "pr-acme-87", mode: "memory", review: visible ? latestReview : null });
+        : url.searchParams.get("mode") === "baseline" ? { ...review, mode: "baseline" } : review;
+      const mode = url.searchParams.get("mode") === "baseline" ? "baseline" : "memory";
+      return json({ pr_id: "pr-acme-87", mode, review: visible ? latestReview : null });
     }
     if (path === "/api/prs/pr-acme-87/comparisons/latest" && method === "GET") {
       latestComparisonReads += 1;
@@ -771,6 +772,16 @@ it("restores the latest memory review after the pull-request page reloads", asyn
   expect(within(team).getByRole("button", { name: "Dismiss" })).toBeTruthy();
   expect(screen.getAllByText("Latest saved review restored").length).toBeGreaterThan(0);
   expect(screen.getAllByRole("status").filter((item) => item.textContent === "Latest saved review restored")).toHaveLength(1);
+});
+
+it("restores a missing baseline job from the latest baseline review", async () => {
+  saveActiveJob("review", "pr-acme-87", "job-review", { reviewMode: "baseline" });
+  const fetchMock = installFetch({ missingReviewJob: true, latestReview: true });
+  renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
+  expect(await screen.findByText("Baseline review")).toBeTruthy();
+  expect(fetchMock.mock.calls.some((entry) => String(entry[0]).includes("/reviews/latest?mode=baseline"))).toBe(true);
+  expect(fetchMock.mock.calls.some((entry) => String(entry[0]).includes("/reviews/latest?mode=memory"))).toBe(false);
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 
 it("rejects an off-route pull request before recovering review state", async () => {

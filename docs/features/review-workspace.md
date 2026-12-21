@@ -1,5 +1,7 @@
 # Review Workspace
 
+If a saved job disappears before its result can be read, the workspace checks the latest saved review for the same PR using the mode recorded with that job. A known baseline locator therefore recovers only a baseline result. Recovery remains GET-only and validates the result's PR and mode before display.
+
 **Status:** Verified live on 2026-10-27; refresh recovery, keyboard behavior, exact-PR creation readiness, and bounded result identity verified by component tests through 2026-11-09.
 
 The G3 React client reads repositories, pull requests, decisions, review results, and evidence from FastAPI. It never receives credentials or arbitrary Hindsight bank IDs. The primary view shows a bounded stored diff, actual added-line numbers, review mode, model, elapsed time, validated findings, and an evidence drawer. Team DNA shows authoritative decision state and source references.

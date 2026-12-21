@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-21: Missing review-job recovery selects the latest saved review using the known job mode.
+
 - 2026-12-20: Startup records pending retention failures before provider submission, preserving failed documents for explicit recovery.
 
 - 2026-12-20: Team DNA bounds retention retries and offers read-only recovery after an uncertain response.
@@ -1756,6 +1758,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-21 — Preserve review mode during missing-job recovery
+
+- A missing saved review job now falls back to the latest persisted review using the mode captured with that job. A baseline result cannot be missed by a memory-only fallback.
+- Backend pytest passed 179 tests. Frontend Vitest passed 359 tests and the production build passed. The new UI test verifies baseline-only recovery with no replacement POST.
+- The local API health endpoint and frontend returned successfully with Hindsight autostart disabled. No provider calls were made.
+- Next, verify live memory/baseline review recovery with an authorized local provider configuration.
 
 ### 2026-12-20 — Surface startup retention failures
 

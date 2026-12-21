@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Missing review-job recovery now preserves the known memory/baseline mode when loading a saved result. Offline tests cover baseline restoration without POSTing another review.
+
 > Startup now exposes failed pending retention through the existing failed-document health count and explicit retry workflow. Offline tests cover invalid provenance and database rollback.
 
 > Team DNA now recovers uncertain retention requests through bounded, read-only status checks. Offline UI tests cover recovery without replaying the request.

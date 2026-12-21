@@ -1,5 +1,7 @@
 # CodeDNA
 
+When a saved review job is no longer available, recovery checks the latest saved review in that job's recorded mode.
+
 Startup marks pending documents failed when retention cannot begin. Check Team DNA for failed documents after correcting their provenance or storage issues. Startup does not retry failed documents.
 
 If a Team DNA retention retry times out, use **Check memory status** to refresh the stored state. The check does not start another retention request.

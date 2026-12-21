@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Missing review-job recovery uses the mode recorded with the validated job locator to select the matching latest saved review. It never substitutes memory-mode history for a known baseline job.
+
 > Startup records pre-retention failures on pending memory documents as failed. Conditional updates preserve any state already written by another caller. Invalid provenance prevents a provider request.
 
 > Team DNA bounds retention requests and checks the stored decision after an uncertain retry. Status checks are read-only and validate decision identity. A retry remains disabled until the status is known.
