@@ -4,6 +4,8 @@
 
 ## Current State
 
+- 2026-12-21: API reads have a browser deadline; transient pull-request load failures offer GET-only page recovery.
+
 - 2026-12-21: Automatic and manual missing review-job recovery select the latest saved review using the known job mode.
 
 - 2026-12-20: Startup records pending retention failures before provider submission, preserving failed documents for explicit recovery.
@@ -1758,6 +1760,13 @@ Keep the demo services stopped between sessions; start them with the documented 
 ### 2026-12-18 — Validate decision read provenance
 - Catalog, detail, and lineage responses reject foreign source PRs. Detail resolves successors through the validated lineage.
 - Backend pytest passed 129 tests. Frontend Vitest passed 326 tests and the production build passed. No provider calls were made.
+
+### 2026-12-21 — Bound page API reads
+
+- Unwrapped API GET requests abort after 15 seconds. A timed-out pull-request read offers saved-state recovery, which reloads through GET without creating a review.
+- Backend pytest passed 179 tests. Frontend Vitest passed 361 tests and the production build passed. The UI test covers a timed-out PR read and successful read-only recovery. The first full UI run caught a missing import; the corrected full rerun passed.
+- No provider calls were made. Hindsight remains configured with autostart disabled.
+- Next, verify recovery against a slow local API and authorized provider configuration.
 
 ### 2026-12-21 — Preserve review mode during missing-job recovery
 

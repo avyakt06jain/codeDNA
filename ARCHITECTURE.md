@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — CodeDNA Technical System Design
 
+> Unwrapped API GET requests have a 15-second browser deadline. Timed-out reads surface as transient errors; review-page PR recovery offers a read-only retry. Explicit job and retention request wrappers keep their own bounds.
+
 > Automatic and manual missing review-job recovery use the mode recorded with the validated job locator to select the matching latest saved review. They never substitute memory-mode history for a known baseline job.
 
 > Startup records pre-retention failures on pending memory documents as failed. Conditional updates preserve any state already written by another caller. Invalid provenance prevents a provider request.

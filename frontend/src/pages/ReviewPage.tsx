@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, CreationOutcomeUnknownError, MissingJobError, PollingUnavailableError, TerminalJobError, type Decision, type Finding, type JobTiming, type PullRequest, type Review } from "../api";
+import { api, CreationOutcomeUnknownError, isTransientRequestError, MissingJobError, PollingUnavailableError, TerminalJobError, type Decision, type Finding, type JobTiming, type PullRequest, type Review } from "../api";
 import { clearActiveJob, loadActiveJobLocator, saveActiveJob } from "../activeJobs";
 import { DiffView } from "../components/DiffView";
 import { ActiveJobDetails } from "../components/ActiveJobDetails";
@@ -183,6 +183,7 @@ export function ReviewPage() {
           pullRequestRejected = true;
           setPr(null);
           setError(pullRequestResult.reason instanceof Error ? pullRequestResult.reason.message : "Pull request unavailable.");
+          if (isTransientRequestError(pullRequestResult.reason)) setRecoveryFailed(true);
           return;
         }
         if (recoveryResult.status === "rejected") {

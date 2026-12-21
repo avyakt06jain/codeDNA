@@ -226,6 +226,7 @@ const POLL_ATTEMPTS = 360;
 const POLL_DELAY_MS = 1000;
 const POLL_RETRY_DELAYS_MS = import.meta.env.MODE === "test" ? [1, 2, 4] as const : [1000, 2000, 4000] as const;
 const JOB_READ_TIMEOUT_MS = import.meta.env.MODE === "test" ? 50 : 10_000;
+const API_READ_TIMEOUT_MS = import.meta.env.MODE === "test" ? 50 : 15_000;
 const CREATION_RESPONSE_TIMEOUT_MS = import.meta.env.MODE === "test" ? 50 : 10_000;
 const CREATION_RECONCILE_DELAYS_MS = import.meta.env.MODE === "test" ? [0, 1, 2] as const : [0, 250, 750] as const;
 const SAFE_JOB_ID = /^job-[A-Za-z0-9_-]{1,80}$/;
@@ -291,25 +292,42 @@ function jobTimingFrom(raw: Record<string, unknown>): JobTiming {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_ROOT}${path}`, {
-    ...init,
-    headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!response.ok) {
-    const message = await response.text();
-    let detail = message;
-    try {
-      const parsed = JSON.parse(message) as { detail?: unknown };
-      if (typeof parsed.detail === "string" && parsed.detail.trim()) detail = parsed.detail;
-    } catch {
-      detail = message;
+  const isRead = !init?.method || init.method.toUpperCase() === "GET";
+  const controller = isRead && !init?.signal ? new AbortController() : null;
+  let timedOut = false;
+  const timeout = controller
+    ? window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, API_READ_TIMEOUT_MS)
+    : undefined;
+  try {
+    const response = await fetch(`${API_ROOT}${path}`, {
+      ...init,
+      ...(controller ? { signal: controller.signal } : {}),
+      headers: {
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+    if (!response.ok) {
+      const message = await response.text();
+      let detail = message;
+      try {
+        const parsed = JSON.parse(message) as { detail?: unknown };
+        if (typeof parsed.detail === "string" && parsed.detail.trim()) detail = parsed.detail;
+      } catch {
+        detail = message;
+      }
+      throw new ApiRequestError(detail || `Request failed (${response.status})`, response.status);
     }
-    throw new ApiRequestError(detail || `Request failed (${response.status})`, response.status);
+    return await response.json() as T;
+  } catch (reason) {
+    if (timedOut) throw new TypeError("The API read timed out.");
+    throw reason;
+  } finally {
+    if (timeout !== undefined) window.clearTimeout(timeout);
   }
-  return response.json() as Promise<T>;
 }
 
 async function requestRetention<T>(path: string, init?: RequestInit): Promise<T> {

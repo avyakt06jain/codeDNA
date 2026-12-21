@@ -302,6 +302,7 @@ function installFetch(options?: {
   reviewCreationClaimVisible?: boolean;
   reviewCreationClaimVisibleAfterActiveRead?: number;
   reviewRecoveryFailureAtActiveRead?: number;
+  pullRequestHangs?: number;
   reusedComparisonStart?: boolean;
   comparisonCreationPayload?: unknown;
   comparisonCreationHangs?: boolean;
@@ -347,6 +348,7 @@ function installFetch(options?: {
   let reviewCreationClaimed = false;
   let reviewCreationStarted = false;
   let reviewActiveReads = 0;
+  let pullRequestHangs = options?.pullRequestHangs ?? 0;
   let comparisonCreationClaimed = false;
   let comparisonCreationStarted = false;
   let comparisonActiveReads = 0;
@@ -428,6 +430,12 @@ function installFetch(options?: {
     }
     if (path.endsWith("/prs")) return json(options?.pullRequestCatalog ?? prs);
     if (path === "/api/prs/pr-acme-87" && method === "GET") {
+      if (pullRequestHangs > 0) {
+        pullRequestHangs -= 1;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+        });
+      }
       return json(options?.pullRequestPayload ?? { ...prs[0], repository_id: options?.pullRequestRepositoryId ?? "repo-acme-commerce", description: "Sets order status directly.", diff_text: diff });
     }
     if (path === "/api/prs/pr-acme-87/reviews/latest" && method === "GET") {
@@ -803,6 +811,18 @@ it("rejects an off-route pull request before recovering review state", async () 
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/api/review-jobs/job-review"))).toHaveLength(0);
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/review-jobs/active"))).toHaveLength(0);
   expect(fetchMock.mock.calls.filter((entry) => String(entry[0]).includes("/reviews/latest"))).toHaveLength(0);
+  expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
+});
+
+it("bounds an unavailable pull-request read and offers read-only recovery", async () => {
+  const fetchMock = installFetch({ pullRequestHangs: 1 });
+  renderAt("/repos/repo-acme-commerce/prs/pr-acme-87");
+  expect((await screen.findByRole("alert")).textContent).toContain("The API read timed out.");
+  const retry = screen.getByRole("button", { name: "Retry saved review recovery" });
+  fireEvent.click(retry);
+  expect(await screen.findByRole("heading", { name: /Update order status/ })).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Run CodeDNA Review" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(fetchMock.mock.calls.filter((entry) => new URL(String(entry[0]), "http://localhost").pathname === "/api/prs/pr-acme-87")).toHaveLength(2);
   expect(fetchMock.mock.calls.filter((entry) => (entry[1]?.method ?? "GET") === "POST")).toHaveLength(0);
 });
 

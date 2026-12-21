@@ -1,5 +1,7 @@
 # CodeDNA Roadmap
 
+> Unwrapped API reads now have a browser timeout, and transient PR-read failures expose the existing GET-only recovery action. Offline UI tests cover retry without starting provider work.
+
 > Automatic and manual missing review-job recovery preserve the known memory/baseline mode when loading a saved result. Offline tests cover both baseline restoration paths without POSTing another review.
 
 > Startup now exposes failed pending retention through the existing failed-document health count and explicit retry workflow. Offline tests cover invalid provenance and database rollback.

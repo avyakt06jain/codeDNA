@@ -1,5 +1,7 @@
 # CodeDNA
 
+Review-page API reads time out after 15 seconds. A transient pull-request read failure offers **Retry saved review recovery**, which reloads the PR and saved review state without starting a review.
+
 When a saved review job is no longer available, automatic and manual recovery check the latest saved review in that job's recorded mode.
 
 Startup marks pending documents failed when retention cannot begin. Check Team DNA for failed documents after correcting their provenance or storage issues. Startup does not retry failed documents.

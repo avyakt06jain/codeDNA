@@ -1,5 +1,7 @@
 # Review Workspace
 
+Unwrapped API reads have a 15-second browser deadline. If loading the pull request times out or fails transiently, the page offers the existing **Retry saved review recovery** action. It reloads the PR and checks for saved work using GET requests; it never creates a review.
+
 If a saved job disappears before its result can be read, the workspace checks the latest saved review for the same PR using the mode recorded with that job. A known baseline locator therefore recovers only a baseline result, including after the user manually resumes polling. Recovery remains GET-only and validates the result's PR and mode before display.
 
 **Status:** Verified live on 2026-10-27; refresh recovery, keyboard behavior, exact-PR creation readiness, and bounded result identity verified by component tests through 2026-11-09.
