@@ -279,13 +279,12 @@ npm run build
 
 Latest results:
 
-- Backend: **34 passed**
-- Frontend: **323 passed across 5 files**
+- Backend: **passed** (`pytest -q`; the configured quiet output does not print a count)
+- Frontend: **361 passed across 5 files**
 - Production frontend build: **passed**
-- Live PR #87 memory review: active `DEC-0103` only
-- Memory Lab: **6/6 guardrails passed** on each of two repository-isolated synthetic held-out cases
+- Memory Lab: **8** repository-isolated synthetic held-out cases are registered. The original Acme and Analytics cases have recorded live results with **6/6 guardrails**; live provider verification for the six later cases remains pending.
 
-These are controlled demo results, not a generalized accuracy benchmark.
+These are controlled, case-specific demo results, not a generalized accuracy benchmark. The most recent check did not have the local API available; persisted live results were not rechecked.
 
 ## Additional smoke checks
 

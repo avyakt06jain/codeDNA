@@ -297,7 +297,7 @@
 - The baseline model reported a generic missing-`where` concern on the intentionally abbreviated synthetic Prisma fixture. It was persisted honestly and did not receive team-policy authority.
 - The authorization model is a narrow demo boundary (`demo-maintainer`), not production authentication or role-based access control.
 - The feedback UI exposes accept and dismiss. The evolution page shows the supersession timeline. A free-text correction flow is still limited.
-- The evaluation has two synthetic held-out policy cases, so results are reported as case counts, not generalized accuracy claims.
+- The backend-owned evaluation registry now defines eight synthetic held-out cases. The original Acme and Analytics cases have historical live 6/6 guardrail results; the six later cases have offline fixture checks, and live provider verification remains pending. These small, case-specific results are not generalized accuracy claims.
 - A same-tab refresh prioritizes its session-stored locator. Closing the tab discards that local copy, but the next tab can rediscover the newest same-PR active job from SQLite; completed results still restore normally.
 - A polished recorded video and hackathon portal submission are external presentation actions and are not created or submitted automatically.
 
@@ -306,6 +306,13 @@
 Keep the demo services stopped between sessions; start them with the documented local commands when interactive verification is needed. Durable workers remain deferred until deployment/runtime requirements are chosen.
 
 ## Session Log
+
+### 2026-12-21 — Reconcile evaluation breadth and verification status
+
+- Goal: Align current evaluation summaries with the backend registry and later fixture additions.
+- Implemented: Updated the current state, architecture, README summary, and Memory Lab feature documentation to distinguish eight isolated synthetic cases from the two cases with recorded live provider results. The six later cases remain explicitly pending live verification.
+- Checks: `backend: ..\\.venv\\Scripts\\python.exe -m pytest -q` passed; `frontend: npm test` passed (361 tests across 5 files); `frontend: npm run build` passed. The local API was not responding during this check, so no live catalog/provider claim was made.
+- Next: Run authorized live comparisons for additional fixtures when local providers are deliberately enabled.
 
 ### 2026-11-13 — No new implementation slice selected
 
